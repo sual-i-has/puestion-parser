@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>qparser test</title>
+<script>
+  // MathJax yapilandirmasi script yuklenmeden ONCE tanimlanmali
+  window.MathJax = {
+    tex: {
+      inlineMath: [["$", "$"], ["\\(", "\\)"]],
+      displayMath: [["$$", "$$"]],
+    },
+    options: { skipHtmlTags: ["script", "noscript", "style", "textarea", "pre"] },
+  };
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js" async></script>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, -apple-system, sans-serif; margin: 0;
+         background: #f0f2f5; color: #1c1e21; }
+  .kap { max-width: 1000px; margin: 0 auto; padding: 20px; }
+  h1 { font-size: 20px; margin: 0 0 14px; }
+
+  fieldset { border: 1px solid #d5d9de; border-radius: 8px; background: #fff;
+             margin-bottom: 14px; padding: 12px 14px; }
+  legend { font-weight: 600; padding: 0 6px; }
+  .form-satir { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  label { white-space: nowrap; font-size: 14px; }
+  input[type=text] { width: 100px; padding: 4px 6px; border: 1px solid #ccc;
+                     border-radius: 4px; }
+  select { padding: 4px; border: 1px solid #ccc; border-radius: 4px; }
+  button { padding: 7px 22px; cursor: pointer; background: #1877f2; color: #fff;
+           border: 0; border-radius: 6px; font-size: 14px; font-weight: 600; }
+  button:disabled { background: #9bb8e0; cursor: wait; }
+  #durum { font-size: 13px; color: #444; }
+
+  #log { background: #14161a; color: #7ee787; font-family: Consolas, monospace;
+         font-size: 12px; padding: 10px 12px; height: 160px; overflow-y: auto;
+         white-space: pre-wrap; border-radius: 8px; margin-bottom: 14px; }
+
+  #ozet { font-size: 14px; color: #555; margin: 10px 2px; }
+
+  .paragraf { background: #fff8dc; border: 1px solid #e8d99a; border-radius: 8px;
+              padding: 12px 14px; margin: 10px 0; white-space: pre-line; }
+  .paragraf .baslik { font-weight: 700; margin-bottom: 4px; white-space: normal; }
+
+  .soru { background: #fff; border: 1px solid #d5d9de; border-radius: 8px;
+          padding: 14px 16px; margin: 12px 0;
+          box-shadow: 0 1px 2px rgba(0,0,0,.05); }
+  .soru h3 { margin: 0 0 8px; font-size: 16px; display: flex; gap: 10px;
+             align-items: baseline; flex-wrap: wrap; }
+  .etiket { font-size: 12px; font-weight: 500; color: #666;
+            background: #eef1f4; border-radius: 10px; padding: 2px 10px; }
+  .cevap-rozet { font-size: 13px; font-weight: 700; color: #fff;
+                 background: #2e7d32; border-radius: 10px; padding: 2px 12px; }
+  .metin { white-space: pre-line; margin: 6px 0 10px; line-height: 1.55; }
+  .pref { font-size: 13px; color: #7a5c00; margin: 0 0 6px; }
+
+  ul.siklar { list-style: none; padding: 0; margin: 8px 0 0; }
+  ul.siklar li { margin: 5px 0; padding: 6px 10px; border-radius: 6px;
+                 background: #f7f8fa; white-space: pre-line; line-height: 1.5; }
+  ul.siklar li.dogru { background: #e6f4e6; outline: 1px solid #a5d1a5; }
+
+  img.g { max-width: 300px; display: block; margin: 8px 0; border: 1px solid #ddd;
+          border-radius: 4px; background: #fff; }
+  img.sg { max-width: 150px; vertical-align: middle; border: 1px solid #ddd;
+           border-radius: 4px; margin-left: 6px; background: #fff; }
+  code.gref { font-size: 12px; background: #eef1f4; padding: 1px 6px;
+              border-radius: 4px; }
+
+  .uyari { background: #fdecea; border: 1px solid #f5c6c0; color: #93312a;
+           border-radius: 8px; padding: 10px 14px; margin: 10px 0; }
+  .testkart { background: #e8f0fe; border: 1px solid #b6ccf0; border-radius: 8px;
+              padding: 10px 14px; margin: 10px 0; }
+
+  details.ham { margin: 14px 0; }
+  details.ham pre { background: #fff; border: 1px solid #d5d9de; border-radius: 8px;
+                    padding: 12px; max-height: 400px; overflow: auto;
+                    font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="kap">
+<h1>qparser test sayfası</h1>
+
+<fieldset>
+  <legend>İş gönder</legend>
+  <div class="form-satir">
+    <input type="file" id="pdf" accept="application/pdf">
+    <label>pages: <input type="text" id="pages" placeholder="1-2"></label>
+    <label>backend:
+      <select id="backend"><option>openai</option><option>claude</option></select>
+    </label>
+    <label>model: <input type="text" id="model" placeholder="(varsayılan)"></label>
+    <label><input type="checkbox" id="use_mathpix"> use_mathpix</label>
+    <label><input type="checkbox" id="gorsel_base64" checked> gorsel_base64</label>
+    <button id="gonder">Gönder</button>
+    <span id="durum"></span>
+  </div>
+</fieldset>
+
+<div id="log"></div>
+<div id="ozet"></div>
+<div id="sonuc"></div>
+<details class="ham" id="hamKap" hidden>
+  <summary>Ham JSON yanıtı (base64 içerikler kısaltılmış)</summary>
+  <pre id="hamJson"></pre>
+</details>
+</div>
+
+<script>
+const API = "http://localhost:8000";
+const log = (m) => {
+  const el = document.getElementById("log");
+  el.textContent += `[${new Date().toLocaleTimeString()}] ${m}\n`;
+  el.scrollTop = el.scrollHeight;
+};
+
+// Guvenli HTML: once kacir, sonra \n -> <br> (satir atlamalari korunur;
+// white-space: pre-line ile birlikte cift guvence)
+const esc = (s) => (s ?? "")
+  .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+document.getElementById("gonder").onclick = async () => {
+  const f = document.getElementById("pdf").files[0];
+  if (!f) { alert("PDF seç"); return; }
+  const btn = document.getElementById("gonder");
+
+  const params = new URLSearchParams();
+  const pages = document.getElementById("pages").value.trim();
+  const model = document.getElementById("model").value.trim();
+  if (pages) params.set("pages", pages);
+  if (model) params.set("model", model);
+  params.set("backend", document.getElementById("backend").value);
+  params.set("use_mathpix", document.getElementById("use_mathpix").checked);
+
+  const fd = new FormData();
+  fd.append("file", f);
+
+  const url = `${API}/jobs?${params}`;
+  log(`POST ${url}  (dosya: ${f.name}, ${(f.size / 1024).toFixed(0)} KB)`);
+  document.getElementById("sonuc").innerHTML = "";
+  document.getElementById("ozet").textContent = "";
+  document.getElementById("hamKap").hidden = true;
+
+  btn.disabled = true;
+  let r;
+  try { r = await fetch(url, { method: "POST", body: fd }); }
+  catch (e) { log(`HATA: ${e} — sunucu çalışıyor mu?`); btn.disabled = false; return; }
+  const j = await r.json();
+  log(`${r.status} ${JSON.stringify(j)}`);
+  if (!r.ok) { btn.disabled = false; return; }
+
+  try { await bekle(j.is_id); } finally { btn.disabled = false; }
+};
+
+async function bekle(isId) {
+  const durumEl = document.getElementById("durum");
+  const baslangic = Date.now();
+  while (true) {
+    await new Promise((res) => setTimeout(res, 3000));
+    const r = await fetch(`${API}/jobs/${isId}`);
+    const j = await r.json();
+    const gecen = ((Date.now() - baslangic) / 1000).toFixed(0);
+    durumEl.textContent =
+      `durum: ${j.durum} — ${j.sayfa_islenen}/${j.sayfa_toplam} sayfa (${gecen} sn)`;
+    log(`GET /jobs/${isId} -> ${j.durum} ${j.sayfa_islenen}/${j.sayfa_toplam}`);
+    if (j.durum === "hata") { log(`İŞ HATASI: ${j.hata}`); return; }
+    if (j.durum === "tamamlandi") { durumEl.textContent += " ✓"; break; }
+  }
+  const b64 = document.getElementById("gorsel_base64").checked;
+  log(`GET /jobs/${isId}/sonuc?gorsel_base64=${b64} çekiliyor...`);
+  const r = await fetch(`${API}/jobs/${isId}/sonuc?gorsel_base64=${b64}`);
+  const j = await r.json();
+  log(`${r.status} — ${j.sorular?.length ?? 0} soru, ` +
+      `${j.paragraflar?.length ?? 0} paragraf, ${j.uyarilar?.length ?? 0} uyarı`);
+  goster(j);
+}
+
+function resim(g, sinif) {
+  if (g.png_base64)
+    return `<img class="${sinif}" src="data:image/png;base64,${g.png_base64}"
+            title="${esc(g.ad)}" alt="${esc(g.ad)}">`;
+  return ` <code class="gref">${esc(g.ad)} (${g.boyut_bayt} bayt)</code>`;
+}
+
+function goster(d) {
+  const kok = document.getElementById("sonuc");
+  let html = "";
+
+  document.getElementById("ozet").textContent =
+    `${d.sorular?.length ?? 0} soru, ${d.paragraflar?.length ?? 0} ortak paragraf, ` +
+    `${d.uyarilar?.length ?? 0} uyarı`;
+
+  for (const u of d.uyarilar ?? [])
+    html += `<div class="uyari">⚠ ${esc(u)}</div>`;
+
+  for (const t of d.testler ?? []) {
+    const parca = [t.unite, t.test_adi, t.test_no != null ? `Test ${t.test_no}` : null,
+                   t.konu].filter(Boolean).map(esc).join(" — ");
+    html += `<div class="testkart"><b>${esc(t.id)}:</b>
+             ${parca || "(başlık bilgisi yok)"}
+             <span class="etiket">sayfa ${t.sayfalar.join(", ")}</span></div>`;
+  }
+
+  for (const p of d.paragraflar ?? [])
+    html += `<div class="paragraf"><div class="baslik">Ortak paragraf
+             ${esc(p.id)} — sayfa ${p.sayfa}</div>${esc(p.metin)}</div>`;
+
+  for (const q of d.sorular ?? []) {
+    html += `<div class="soru"><h3>Soru ${q.soru_no}
+             <span class="etiket">sayfa ${q.kaynak.sayfa}</span>
+             ${q.test_id ? `<span class="etiket">${esc(q.test_id)}</span>` : ""}
+             <span class="etiket">${esc(q.ders_tahmini ?? "?")}</span>
+             ${q.cevap ? `<span class="cevap-rozet">cevap: ${esc(q.cevap)}</span>` : ""}
+             ${q.kaynak.devam_ediyor ? `<span class="etiket">⚠ sonraki sayfada devam</span>` : ""}
+             </h3>`;
+    if (q.ortak_paragraf_id)
+      html += `<p class="pref">↳ ortak paragraf: ${esc(q.ortak_paragraf_id)}</p>`;
+    html += `<div class="metin">${esc(q.metin)}</div>`;
+    for (const g of q.gorseller ?? []) html += resim(g, "g");
+    html += `<ul class="siklar">`;
+    for (const s of q.secenekler ?? []) {
+      const dogru = q.cevap &&
+        s.harf?.trim().toUpperCase() === q.cevap.trim().toUpperCase();
+      html += `<li${dogru ? ` class="dogru"` : ""}><b>${esc(s.harf)})</b> ${esc(s.metin)}`;
+      for (const g of s.gorseller ?? []) html += resim(g, "sg");
+      html += `</li>`;
+    }
+    html += `</ul></div>`;
+  }
+  kok.innerHTML = html || "<p>Sonuç boş.</p>";
+
+  // ham JSON panelini doldur (base64'leri kisaltarak)
+  const kisalt = JSON.parse(JSON.stringify(d, (k, v) =>
+    k === "png_base64" ? v.slice(0, 40) + `... (${v.length} karakter)` : v));
+  document.getElementById("hamJson").textContent =
+    JSON.stringify(kisalt, null, 2);
+  document.getElementById("hamKap").hidden = false;
+
+  // LaTeX ($...$) ifadelerini MathJax ile dizgile
+  if (window.MathJax?.typesetPromise) {
+    MathJax.typesetPromise([kok]).catch((e) => log(`MathJax hatası: ${e}`));
+  } else {
+    log("MathJax henüz yüklenmedi (internet gerekli) — LaTeX ham gösteriliyor.");
+  }
+}
+</script>
+</body>
+</html>

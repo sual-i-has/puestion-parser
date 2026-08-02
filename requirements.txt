@@ -1,0 +1,9 @@
+pymupdf>=1.26
+anthropic>=0.120
+openai>=2.0
+python-dotenv>=1.0
+requests>=2.32
+pillow>=10.0
+fastapi>=0.115
+uvicorn[standard]>=0.34
+python-multipart>=0.0.9
