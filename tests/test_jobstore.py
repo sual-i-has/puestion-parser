@@ -38,10 +38,10 @@ def store():
 # --- is yasam dongusu ------------------------------------------------------
 
 def test_gonderilen_is_kuyrukta_baslar(store):
-    is_id = store.gonder("gecici/isler/x/girdi.pdf", "sinav.pdf")
+    is_id = store.gonder("temporary/x/girdi.pdf", "sinav.pdf")
     d = store.durum(is_id)
     assert d["durum"] == "kuyrukta"
-    assert d["pdf_key"] == "gecici/isler/x/girdi.pdf"
+    assert d["pdf_key"] == "temporary/x/girdi.pdf"
     assert d["dosya_adi"] == "sinav.pdf"
     assert d["sayfa_islenen"] == 0
 

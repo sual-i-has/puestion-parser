@@ -50,7 +50,7 @@ def pdf_key():
     gecici_id = f"_test_{uuid.uuid4().hex[:12]}"
     key = storage.put_pdf(gecici_id, PDF_YOLU.read_bytes(), "ayt.pdf")
     yield key
-    storage.delete_prefix(f"{storage.GECICI_PREFIX}/{gecici_id}/")
+    storage.delete_prefix(f"{storage.PDF_PREFIX}/{gecici_id}/")
 
 
 @pytest.fixture
@@ -58,7 +58,7 @@ def is_id(store, pdf_key):
     """Isi kuyruga koyar, sonunda uretilen gorselleri temizler."""
     _id = store.gonder(pdf_key, dosya_adi="ayt.pdf", params={"pages": "11-14"})
     yield _id
-    storage.delete_prefix(f"{storage.URUN_PREFIX}/{_id}/")
+    storage.delete_prefix(storage.is_gorsel_oneki(_id))
 
 
 # --- mutlu yol -------------------------------------------------------------
@@ -92,7 +92,7 @@ def test_gorseller_r2ye_yazilir_redise_degil(store, is_id):
 
     for g in gorseller:
         assert "png" not in g                      # bayt Redis'e girmemeli
-        assert g["key"].startswith(f"{storage.URUN_PREFIX}/{is_id}/")
+        assert g["key"].startswith(storage.is_gorsel_oneki(is_id))
         assert storage.exists(g["key"])            # gercekten depoda
 
     png = storage.get(gorseller[0]["key"])

@@ -2,13 +2,22 @@
 
 Iki tur nesne saklanir ve OMURLERI FARKLIDIR:
 
-    gecici/isler/{is_id}/girdi.pdf     girdi PDF'i — is bitince gereksiz.
-                                       Yasam dongusu kurali ile otomatik silinir
-                                       (bkz. scripts/r2_lifecycle.py), kodun
-                                       silmeyi hatirlamasina guvenilmez.
+    temporary/{yukleme_id}/{dosya}          girdi PDF'i — is bitince gereksiz.
+                                            Yasam dongusu kurali ile otomatik
+                                            silinir (scripts/r2_lifecycle.py);
+                                            kodun silmeyi hatirlamasina
+                                            guvenilmez.
 
-    urun/{is_id}/gorseller/{ad}.png    kesilmis soru gorselleri — URUNUN KENDISI,
-                                       kalicidir.
+    question_image/{is_id}/{ad}.png         kesilmis soru gorselleri — URUNUN
+                                            KENDISI, kalicidir.
+
+Ad neden rastgele DEGIL: checkpoint'ten devam ederken bir sayfa yeniden
+islenebilir. Ad deterministik oldugu icin ayni gorsel ayni anahtarin uzerine
+yazilir. UUID kullanilsaydi her yeniden islemede kopya birikirdi.
+
+Iki taraftaki id ayni DEGILDIR: PDF is kaydindan once yuklendigi icin is_id
+henuz yoktur, klasor adi yukleyenin sectigi keyfi bir etikettir. Gorsellerin
+klasoru ise gercek is id'sidir (worker yazarken is bellidir).
 
 PDF'in saklanmasinin sebebi checkpoint: is yarida kesilirse yeni worker PDF'i
 buradan cekip kalan sayfalardan devam eder. Sayfa render'lari SAKLANMAZ —
@@ -27,8 +36,8 @@ import boto3
 from botocore.config import Config
 from botocore.exceptions import ClientError
 
-GECICI_PREFIX = "gecici/isler"
-URUN_PREFIX = "urun"
+PDF_PREFIX = "temporary"          # yasam dongusu kurali bu prefix'i temizler
+GORSEL_PREFIX = "question_image"  # kalici
 
 _client = None
 _lock = threading.Lock()
@@ -67,12 +76,17 @@ def client():
 
 # --- anahtar semasi --------------------------------------------------------
 
-def pdf_key(is_id: str, dosya_adi: str = "girdi.pdf") -> str:
-    return f"{GECICI_PREFIX}/{is_id}/{dosya_adi}"
+def pdf_key(yukleme_id: str, dosya_adi: str = "girdi.pdf") -> str:
+    return f"{PDF_PREFIX}/{yukleme_id}/{dosya_adi}"
 
 
 def gorsel_key(is_id: str, ad: str) -> str:
-    return f"{URUN_PREFIX}/{is_id}/gorseller/{ad}"
+    return f"{GORSEL_PREFIX}/{is_id}/{ad}"
+
+
+def is_gorsel_oneki(is_id: str) -> str:
+    """Bir isin tum gorsellerini listelemek/silmek icin kullanilacak onek."""
+    return f"{GORSEL_PREFIX}/{is_id}/"
 
 
 # --- temel islemler --------------------------------------------------------
@@ -121,8 +135,8 @@ def delete_prefix(prefix: str) -> int:
 
 # --- ise ozel yardimcilar --------------------------------------------------
 
-def put_pdf(is_id: str, data: bytes, dosya_adi: str = "girdi.pdf") -> str:
-    return put(pdf_key(is_id, dosya_adi), data, "application/pdf")
+def put_pdf(yukleme_id: str, data: bytes, dosya_adi: str = "girdi.pdf") -> str:
+    return put(pdf_key(yukleme_id, dosya_adi), data, "application/pdf")
 
 
 def get_pdf(key: str) -> bytes:

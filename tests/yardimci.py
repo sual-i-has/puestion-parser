@@ -78,7 +78,7 @@ def gorselsiz(sayfa_sonucu: dict) -> dict:
     gercek saklama bicimini taklit eder ve JSON'a yazilabilir hale getirir."""
 
     def yola_cevir(gorseller: list[dict]) -> list[dict]:
-        return [{"ad": g["ad"], "yol": f"urun/test/{g['ad']}"} for g in gorseller]
+        return [{"ad": g["ad"], "yol": f"question_image/test/{g['ad']}"} for g in gorseller]
 
     return {
         **sayfa_sonucu,

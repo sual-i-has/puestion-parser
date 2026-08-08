@@ -1,4 +1,4 @@
-r"""R2 bucket'ina yasam dongusu kurali kurar: gecici/ altindaki nesneler
+r"""R2 bucket'ina yasam dongusu kurali kurar: temporary/ altindaki nesneler
 7 gun sonra otomatik silinir.
 
 Girdi PDF'leri is bitince gereksizdir. Silmeyi koda birakmak riskli — worker
@@ -36,14 +36,14 @@ def main() -> int:
     kural = {
         "ID": KURAL_ID,
         "Status": "Enabled",
-        "Filter": {"Prefix": f"{storage.GECICI_PREFIX}/"},
+        "Filter": {"Prefix": f"{storage.PDF_PREFIX}/"},
         "Expiration": {"Days": GUN},
     }
     s3.put_bucket_lifecycle_configuration(
         Bucket=storage.bucket(),
         LifecycleConfiguration={"Rules": [kural]},
     )
-    print(f"Kural kuruldu: '{storage.GECICI_PREFIX}/' altindaki nesneler "
+    print(f"Kural kuruldu: '{storage.PDF_PREFIX}/' altindaki nesneler "
           f"{GUN} gun sonra silinecek")
 
     mevcut = s3.get_bucket_lifecycle_configuration(Bucket=storage.bucket())

@@ -60,7 +60,7 @@ def pdf_key():
     gecici_id = f"_test_{uuid.uuid4().hex[:12]}"
     key = storage.put_pdf(gecici_id, b"%PDF-1.7\n" + b"x" * 500, "sahte.pdf")
     yield key
-    storage.delete_prefix(f"{storage.GECICI_PREFIX}/{gecici_id}/")
+    storage.delete_prefix(f"{storage.PDF_PREFIX}/{gecici_id}/")
 
 
 # --- SubmitJob -------------------------------------------------------------
@@ -82,7 +82,7 @@ def test_pdf_key_zorunlu(stub):
 def test_depoda_olmayan_pdf_reddedilir(stub):
     """Ana servis yanlis anahtar gonderirse is kuyruga girmemeli."""
     with pytest.raises(grpc.RpcError) as e:
-        stub.SubmitJob(pb.SubmitJobRequest(pdf_key="gecici/isler/yok/girdi.pdf"))
+        stub.SubmitJob(pb.SubmitJobRequest(pdf_key="temporary/yok/girdi.pdf"))
     assert e.value.code() == grpc.StatusCode.NOT_FOUND
 
 
@@ -139,9 +139,9 @@ def test_sonuc_tam_yapiyla_doner(stub, store, pdf_key):
             "soru_no": 1, "test_id": "t1", "metin": "$x^{2}$ kactir?",
             "secenekler": [{"harf": "A", "metin": "$4$", "gorseller": []},
                            {"harf": "B", "metin": "", "gorseller": [
-                               {"ad": "b.png", "key": "urun/x/gorseller/b.png",
+                               {"ad": "b.png", "key": "question_image/x/b.png",
                                 "url": "https://ornek/b.png", "boyut_bayt": 1234}]}],
-            "gorseller": [{"ad": "g0.png", "key": "urun/x/gorseller/g0.png",
+            "gorseller": [{"ad": "g0.png", "key": "question_image/x/g0.png",
                            "boyut_bayt": 999}],
             "cevap": "C", "ortak_paragraf_id": "p1", "ders_tahmini": "matematik",
             "kaynak": {"pdf": "ayt.pdf", "sayfa": 11,
@@ -163,7 +163,7 @@ def test_sonuc_tam_yapiyla_doner(stub, store, pdf_key):
     assert q.cevap == "C"
     assert q.kaynak.sayfa == 11
     assert list(q.kaynak.bbox) == pytest.approx([45.2, 88.1, 280.5, 102.3])
-    assert q.gorseller[0].key == "urun/x/gorseller/g0.png"
+    assert q.gorseller[0].key == "question_image/x/g0.png"
     assert q.secenekler[1].metin == ""                             # sik gorselse bos
     assert q.secenekler[1].gorseller[0].url == "https://ornek/b.png"
     assert list(r.uyarilar) == ["ornek uyari"]
@@ -177,13 +177,13 @@ def test_gorsel_baytlari_yanitta_tasinmaz(stub, store, pdf_key):
         "sorular": [{"soru_no": 1, "test_id": "t1", "metin": "m",
                      "secenekler": [], "cevap": None,
                      "ortak_paragraf_id": None, "ders_tahmini": "matematik",
-                     "gorseller": [{"ad": "g.png", "key": "urun/x/g.png",
+                     "gorseller": [{"ad": "g.png", "key": "question_image/x/g.png",
                                     "boyut_bayt": 4096}],
                      "kaynak": {"pdf": "a.pdf", "sayfa": 1, "bbox": None,
                                 "devam_ediyor": False}}],
     })
     g = stub.GetResult(pb.JobRef(is_id=is_id)).sorular[0].gorseller[0]
-    assert (g.key, g.boyut_bayt) == ("urun/x/g.png", 4096)
+    assert (g.key, g.boyut_bayt) == ("question_image/x/g.png", 4096)
     assert not [f for f in g.DESCRIPTOR.fields_by_name if f == "png"]
 
 
