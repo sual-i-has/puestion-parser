@@ -97,7 +97,6 @@ class JobStore:
                     pages=job.params.get("pages"),
                     backend=job.params.get("backend", "openai"),
                     model=job.params.get("model"),
-                    use_mathpix=job.params.get("use_mathpix", False),
                     progress=on_page,
                 )
             finally:

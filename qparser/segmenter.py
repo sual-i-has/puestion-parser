@@ -122,16 +122,30 @@ OUTPUT_SCHEMA = {
     "additionalProperties": False,
 }
 
-SYSTEM_PROMPT = """\
-Sen Turkce sinav (YKS, TYT, AYT, DGS, LGS, KPSS vb.) PDF'lerini ayristiran bir uzmansin.
+SYSTEM_PROMPT = r"""Sen Turkce sinav (YKS, TYT, AYT, DGS, LGS, KPSS vb.) PDF'lerini ayristiran bir uzmansin.
 
 Sana bir sayfanin goruntusu ve o sayfadaki metin bloklarinin PDF koordinatlariyla
 birlikte listesi verilecek. Ayrica sayfada tespit edilen gorsel bolgeler (sekil,
 grafik, tablo goruntusu) listelenecek. Gorevin:
 
 1. Sayfadaki her soruyu tespit et; soru metnini ve siklarini ayristir.
-2. Matematik ifadelerini LaTeX olarak yaz ($...$ icinde). Blok metinlerinde bozuk
-   gorunen denklemleri (font kaynakli) sayfa goruntusune bakarak duzelt.
+2. MATEMATIK BICIMLENDIRME (cok onemli): Metindeki HER matematiksel ifadeyi
+   MUTLAKA $...$ ile sar. Buna degiskenler, us, alt indis, kesir, kok, carpim
+   dahildir. Kural: bir ifadede us (^), alt indis, kesir, kok, esitlik/esitsizlik
+   veya tek harfli degisken (x, P(x), a, b ...) varsa $...$ icine al. Ciplak
+   LaTeX sozdizimi ($ olmadan x^{2} gibi) YANLISTIR ve KABUL EDILMEZ — cunku
+   ekranda ham metin olarak bozuk gorunur.
+   Ornekler:
+     YANLIS:  P(x) = (x – 4)^{m-1} + 3x^{2} - 28
+     DOGRU:   $P(x) = (x-4)^{m-1} + 3x^{2} - 28$
+     YANLIS:  a^b + c        DOGRU: $a^{b} + c$
+     YANLIS:  x·y < 0         DOGRU: $x \cdot y < 0$
+   Bir denklemin TAMAMINI tek bir $...$ icine al, parcalama:
+     YANLIS:  P(x) = $(x-4)^{m-1}$    DOGRU: $P(x) = (x-4)^{m-1}$
+   Siklardaki negatif/matematiksel cevaplari da sar: "–9" degil $-9$, "3x+5"
+   degil $3x+5$. Tireleri normal ASCII eksi (-) yaz, uzun tire (–) KULLANMA.
+   Carpim icin \cdot kullan. Blok metinlerinde font kaynakli bozuk gorunen
+   denklemleri sayfa goruntusune bakarak duzelt.
 3. "X-Y. sorulari asagidaki parcaya gore cevaplayiniz" tarzi ortak paragraflari
    ayri kayit olarak cikar, ilgili sorulara ortak_paragraf_id ile bagla.
 4. Her soruya ait metin bloklarinin indekslerini blok_indeksleri alanina yaz.
@@ -191,7 +205,6 @@ def segment_page(
     client: anthropic.Anthropic,
     page_data,
     model: str = DEFAULT_MODEL,
-    mathpix_text: str | None = None,
 ) -> dict:
     """Bir sayfayi ayristirir, OUTPUT_SCHEMA'ya uyan dict dondurur."""
     image_b64 = base64.standard_b64encode(page_data.render_png).decode("ascii")
@@ -214,14 +227,6 @@ def segment_page(
             ),
         },
     ]
-    if mathpix_text:
-        user_content.append({
-            "type": "text",
-            "text": (
-                "## Mathpix OCR ciktisi (denklemler icin referans, "
-                "LaTeX yazarken bundan yararlan)\n" + mathpix_text
-            ),
-        })
 
     with client.messages.stream(
         model=model,

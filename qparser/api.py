@@ -91,7 +91,6 @@ async def create_job(
     pages: str | None = Query(None, description="Sayfa araligi, ör. 1-5 veya 1,3,7"),
     backend: str = Query("openai", pattern="^(openai|claude)$"),
     model: str | None = Query(None, description="Model ID (bos: backend varsayilani)"),
-    use_mathpix: bool = Query(False, description="Mathpix OCR destegi"),
 ) -> dict:
     content = await _read_pdf(file)
     job = jobs.submit(
@@ -101,7 +100,6 @@ async def create_job(
             "pages": pages,
             "backend": backend,
             "model": model,
-            "use_mathpix": use_mathpix,
         },
     )
     return {
@@ -120,6 +118,7 @@ def list_jobs() -> list[dict]:
 @app.get("/jobs/{is_id}")
 def job_status(is_id: str) -> dict:
     job = jobs.get(is_id)
+    
     if job is None:
         raise HTTPException(404, "Is bulunamadi")
     return job.ozet()

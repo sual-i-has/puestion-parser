@@ -1,0 +1,1056 @@
+{
+  "paragraflar": [],
+  "sorular": [
+    {
+      "cevap": "C",
+      "ders_tahmini": "matematik",
+      "gorseller": [],
+      "kaynak": {
+        "bbox": [
+          48.18899917602539,
+          80.52769470214844,
+          288.818603515625,
+          171.26930236816406
+        ],
+        "devam_ediyor": false,
+        "pdf": "ayt.pdf",
+        "sayfa": 11
+      },
+      "metin": "$P(x) = (x^{3} - 3x^{2} + 5x - 1)^{4} \\cdot (x^{3} + x^{2} - 2x)^{2}$ polinomu veriliyor.\n\nBuna göre, $P(x - 1)$ polinomunun katsayılar toplamı ile $P(x + 1)$ polinomunun sabit teriminin toplamı kaçtır?",
+      "ortak_paragraf_id": null,
+      "secenekler": [
+        {
+          "gorseller": [],
+          "harf": "A",
+          "metin": "$-8$"
+        },
+        {
+          "gorseller": [],
+          "harf": "B",
+          "metin": "$-2$"
+        },
+        {
+          "gorseller": [],
+          "harf": "C",
+          "metin": "$0$"
+        },
+        {
+          "gorseller": [],
+          "harf": "D",
+          "metin": "$4$"
+        },
+        {
+          "gorseller": [],
+          "harf": "E",
+          "metin": "$8$"
+        }
+      ],
+      "soru_no": 1,
+      "test_id": "t1"
+    },
+    {
+      "cevap": "B",
+      "ders_tahmini": "matematik",
+      "gorseller": [],
+      "kaynak": {
+        "bbox": [
+          48.18899917602539,
+          266.1663513183594,
+          286.30242919921875,
+          359.6239929199219
+        ],
+        "devam_ediyor": false,
+        "pdf": "ayt.pdf",
+        "sayfa": 11
+      },
+      "metin": "$P(x)$ polinomu,\n\n$x \\cdot P(x) - P(x + 1) = 2x^{2} + x - 5$ eşitliğini sağlamaktadır.\n\nBuna göre, $P(x)$ polinomunun $(x - 3)$ ile bölümünden kalan kaçtır?",
+      "ortak_paragraf_id": null,
+      "secenekler": [
+        {
+          "gorseller": [],
+          "harf": "A",
+          "metin": "$6$"
+        },
+        {
+          "gorseller": [],
+          "harf": "B",
+          "metin": "$9$"
+        },
+        {
+          "gorseller": [],
+          "harf": "C",
+          "metin": "$12$"
+        },
+        {
+          "gorseller": [],
+          "harf": "D",
+          "metin": "$15$"
+        },
+        {
+          "gorseller": [],
+          "harf": "E",
+          "metin": "$18$"
+        }
+      ],
+      "soru_no": 2,
+      "test_id": "t1"
+    },
+    {
+      "cevap": "E",
+      "ders_tahmini": "matematik",
+      "gorseller": [
+        {
+          "ad": "s011_soru3_g0.png",
+          "boyut": 39382,
+          "sha256": "2d322f5d98cfac9ce9e76f4d19d0b69b6b845b48337ab1f54c93dc0dfd89dee7"
+        }
+      ],
+      "kaynak": {
+        "bbox": [
+          48.186492919921875,
+          473.1900329589844,
+          288.8059997558594,
+          715.3052978515625
+        ],
+        "devam_ediyor": false,
+        "pdf": "ayt.pdf",
+        "sayfa": 11
+      },
+      "metin": "Yarıçapı $r$ birim olan dairenin alanı, $S = \\pi r^{2}$ birimkaredir.\n\nSeçkin, yeni aldığı aracının 4 tekerinin dışarıya bakan yan yüzeylerine özel takviye yaptırmıştır. Tekerin yarıçapı $(x + 1)$ birim, jant yarıçapı $(x - 2)$ birimdir.\n\nYapılan $\\pi$ birimkarelik takviyenin maliyeti $(2x-1)$ liradır.\n\nBuna göre, bir tekere yapılan takviyenin maliyetini veren polinom $P(x)$ olduğuna göre, $P(4)$ kaçtır?",
+      "ortak_paragraf_id": null,
+      "secenekler": [
+        {
+          "gorseller": [],
+          "harf": "A",
+          "metin": "$121$"
+        },
+        {
+          "gorseller": [],
+          "harf": "B",
+          "metin": "$128$"
+        },
+        {
+          "gorseller": [],
+          "harf": "C",
+          "metin": "$135$"
+        },
+        {
+          "gorseller": [],
+          "harf": "D",
+          "metin": "$143$"
+        },
+        {
+          "gorseller": [],
+          "harf": "E",
+          "metin": "$147$"
+        }
+      ],
+      "soru_no": 3,
+      "test_id": "t1"
+    },
+    {
+      "cevap": "D",
+      "ders_tahmini": "matematik",
+      "gorseller": [
+        {
+          "ad": "s011_soru4_g0.png",
+          "boyut": 3023,
+          "sha256": "c0d3628fadbe09435d99f599e25f1843ef24419fc52d40e7f3307a1b45d6dd5c"
+        },
+        {
+          "ad": "s011_soru4_g1.png",
+          "boyut": 2726,
+          "sha256": "91f5b95382838e0ce66b11b40f39f8cb417381054843ba31dcc767608255df93"
+        }
+      ],
+      "kaynak": {
+        "bbox": [
+          314.64569091796875,
+          80.64669799804688,
+          555.2567138671875,
+          442.6228332519531
+        ],
+        "devam_ediyor": false,
+        "pdf": "ayt.pdf",
+        "sayfa": 11
+      },
+      "metin": "Bir pastanede yapılan su böreği ve baklavanın dikdörtgen tepsi içindeki boyutları aşağıda verilmiştir.\n\nSu böreği ve baklava, bir kenarı $(x + 3)$ birim olan kare dilimlere ayrılarak satılıyor. Satışa sunulan bir dilim su böreği $20$ TL, bir dilim baklava $30$ TL’dir.\n\nBuna göre, bir tepsi su böreği ve bir tepsi baklava satışından elde edilecek parayı TL cinsinden veren polinom fonksiyonu aşağıdakilerden hangisidir?",
+      "ortak_paragraf_id": null,
+      "secenekler": [
+        {
+          "gorseller": [],
+          "harf": "A",
+          "metin": "$50x^{2} - 100x - 150$"
+        },
+        {
+          "gorseller": [],
+          "harf": "B",
+          "metin": "$50x^{2} + 100x - 150$"
+        },
+        {
+          "gorseller": [],
+          "harf": "C",
+          "metin": "$50x^{2} + 180x - 250$"
+        },
+        {
+          "gorseller": [],
+          "harf": "D",
+          "metin": "$50x^{2} - 180x + 70$"
+        },
+        {
+          "gorseller": [],
+          "harf": "E",
+          "metin": "$50x^{2} - 180x + 250$"
+        }
+      ],
+      "soru_no": 4,
+      "test_id": "t1"
+    },
+    {
+      "cevap": "B",
+      "ders_tahmini": "matematik",
+      "gorseller": [],
+      "kaynak": {
+        "bbox": [
+          314.64569091796875,
+          534.2528076171875,
+          552.7562255859375,
+          696.0595092773438
+        ],
+        "devam_ediyor": false,
+        "pdf": "ayt.pdf",
+        "sayfa": 11
+      },
+      "metin": "Eşitlik\n\n$\\displaystyle \\frac{4}{x^{3} - 2x^{2}} = \\frac{K}{x} + \\frac{L}{x^{2}} + \\frac{M}{x - 2}$\n\nbir özdeşliktir.\n\nBuna göre; $K$, $L$ ve $M$ sayıları aşağıdakilerin hangisinde doğru verilmiştir?",
+      "ortak_paragraf_id": null,
+      "secenekler": [
+        {
+          "gorseller": [],
+          "harf": "A",
+          "metin": "$K=1,\\; L=-2,\\; M=-1$"
+        },
+        {
+          "gorseller": [],
+          "harf": "B",
+          "metin": "$K=-1,\\; L=-2,\\; M=1$"
+        },
+        {
+          "gorseller": [],
+          "harf": "C",
+          "metin": "$K=-1,\\; L=2,\\; M=-1$"
+        },
+        {
+          "gorseller": [],
+          "harf": "D",
+          "metin": "$K=-1,\\; L=2,\\; M=1$"
+        },
+        {
+          "gorseller": [],
+          "harf": "E",
+          "metin": "$K=1,\\; L=2,\\; M=-1$"
+        }
+      ],
+      "soru_no": 5,
+      "test_id": "t1"
+    },
+    {
+      "cevap": "E",
+      "ders_tahmini": "matematik",
+      "gorseller": [],
+      "kaynak": {
+        "bbox": [
+          56.692901611328125,
+          63.63869857788086,
+          297.30828857421875,
+          201.75062561035156
+        ],
+        "devam_ediyor": false,
+        "pdf": "ayt.pdf",
+        "sayfa": 12
+      },
+      "metin": "$P(x) = (x-4)^{m-1} + 3x^{2} - 28$\n\npolinomu $ (x-3)$ ile tam bölünebilmektedir.\n\nBuna göre, m değeri için aşağıdakilerden hangisi\ndaima doğrudur?",
+      "ortak_paragraf_id": null,
+      "secenekler": [
+        {
+          "gorseller": [],
+          "harf": "A",
+          "metin": "Pozitif tam sayıdır."
+        },
+        {
+          "gorseller": [],
+          "harf": "B",
+          "metin": "Pozitif çift tam sayıdır."
+        },
+        {
+          "gorseller": [],
+          "harf": "C",
+          "metin": "Negatif çift tam sayıdır."
+        },
+        {
+          "gorseller": [],
+          "harf": "D",
+          "metin": "Negatif tam sayıdır."
+        },
+        {
+          "gorseller": [],
+          "harf": "E",
+          "metin": "Pozitif tek tam sayıdır."
+        }
+      ],
+      "soru_no": 6,
+      "test_id": "t1"
+    },
+    {
+      "cevap": "B",
+      "ders_tahmini": "matematik",
+      "gorseller": [],
+      "kaynak": {
+        "bbox": [
+          56.692901611328125,
+          315.3316345214844,
+          297.30596923828125,
+          445.6006164550781
+        ],
+        "devam_ediyor": false,
+        "pdf": "ayt.pdf",
+        "sayfa": 12
+      },
+      "metin": "$P(x)$, başkatsayısı $2$ olan üçüncü dereceden bir polinomdur.\n\n$P(x)$ polinomu $(x+1)$, $(x-k)$, $(x+2k)$ ile ayrı ayrı tam\nbölünebilmektedir.\n\n$\n\\displaystyle \\frac{P(5)}{P(2)} = 2\n$\n\nolduğuna göre, $k$ kaçtır?",
+      "ortak_paragraf_id": null,
+      "secenekler": [
+        {
+          "gorseller": [],
+          "harf": "A",
+          "metin": "$-9$"
+        },
+        {
+          "gorseller": [],
+          "harf": "B",
+          "metin": "$-7$"
+        },
+        {
+          "gorseller": [],
+          "harf": "C",
+          "metin": "$-3$"
+        },
+        {
+          "gorseller": [],
+          "harf": "D",
+          "metin": "$1$"
+        },
+        {
+          "gorseller": [],
+          "harf": "E",
+          "metin": "$5$"
+        }
+      ],
+      "soru_no": 7,
+      "test_id": "t1"
+    },
+    {
+      "cevap": "D",
+      "ders_tahmini": "matematik",
+      "gorseller": [],
+      "kaynak": {
+        "bbox": [
+          56.68927001953125,
+          577.8245849609375,
+          294.80230712890625,
+          702.9552001953125
+        ],
+        "devam_ediyor": false,
+        "pdf": "ayt.pdf",
+        "sayfa": 12
+      },
+      "metin": "$P(x)$, $Q(x)$ ve $R(x)$ birer polinomdur.\n\n$P(x) = (x^{2}-4) \\cdot Q(x) + 2x + 3$\n\n$P(x) = (x^{2}-9) \\cdot R(x) + 2x + 5$\n\nBuna göre, $P(x)$ polinomunun $(x^{2}-5x+6)$ ile bölümünden kalan\naşağıdakilerden hangisidir?",
+      "ortak_paragraf_id": null,
+      "secenekler": [
+        {
+          "gorseller": [],
+          "harf": "A",
+          "metin": "$4x$"
+        },
+        {
+          "gorseller": [],
+          "harf": "B",
+          "metin": "$3x + 5$"
+        },
+        {
+          "gorseller": [],
+          "harf": "C",
+          "metin": "$2x + 1$"
+        },
+        {
+          "gorseller": [],
+          "harf": "D",
+          "metin": "$4x - 1$"
+        },
+        {
+          "gorseller": [],
+          "harf": "E",
+          "metin": "$3x + 1$"
+        }
+      ],
+      "soru_no": 8,
+      "test_id": "t1"
+    },
+    {
+      "cevap": "C",
+      "ders_tahmini": "matematik",
+      "gorseller": [
+        {
+          "ad": "s012_soru9_g0.png",
+          "boyut": 10897,
+          "sha256": "2c8c0e7e41669bb20f52f051583b4d5e3415152e28d898aa3463169cc299cac6"
+        }
+      ],
+      "kaynak": {
+        "bbox": [
+          323.14959716796875,
+          63.62130355834961,
+          563.7630004882812,
+          383.762939453125
+        ],
+        "devam_ediyor": false,
+        "pdf": "ayt.pdf",
+        "sayfa": 12
+      },
+      "metin": "Aşağıdaki şekil, bir kenarı $(2x-1)$ birim olan $36$ tane eş kareden oluşmuştur.\n\nA, E ve C noktaları doğrusal olduğuna göre, taralı bölgenin alanını veren $P(x)$ polinomu aşağıdakilerden hangisidir?",
+      "ortak_paragraf_id": null,
+      "secenekler": [
+        {
+          "gorseller": [],
+          "harf": "A",
+          "metin": "$32x^{2} + 32x + 8$"
+        },
+        {
+          "gorseller": [],
+          "harf": "B",
+          "metin": "$16x^{2} - 32x + 8$"
+        },
+        {
+          "gorseller": [],
+          "harf": "C",
+          "metin": "$32x^{2} - 32x + 8$"
+        },
+        {
+          "gorseller": [],
+          "harf": "D",
+          "metin": "$16x^{2} + 32x + 8$"
+        },
+        {
+          "gorseller": [],
+          "harf": "E",
+          "metin": "$32x^{2} -32x + 1$"
+        }
+      ],
+      "soru_no": 9,
+      "test_id": "t1"
+    },
+    {
+      "cevap": "A",
+      "ders_tahmini": "matematik",
+      "gorseller": [
+        {
+          "ad": "s012_soru10_g0.png",
+          "boyut": 103316,
+          "sha256": "e6fea2ffac72369699699b1a78ffd7fe837269540da9c0d56659216a58456015"
+        }
+      ],
+      "kaynak": {
+        "bbox": [
+          323.14959716796875,
+          464.47174072265625,
+          563.7593383789062,
+          659.1021118164062
+        ],
+        "devam_ediyor": false,
+        "pdf": "ayt.pdf",
+        "sayfa": 12
+      },
+      "metin": "Aşağıda, üçüncü dereceden $y = P(x)$ polinom fonksiyonunun grafiği verilmiştir.\n\nGrafikte verilenlere göre, $P(x)$ polinomunun $(x-8)$ ile bölümünden kalan kaçtır?",
+      "ortak_paragraf_id": null,
+      "secenekler": [
+        {
+          "gorseller": [],
+          "harf": "A",
+          "metin": "$-36$"
+        },
+        {
+          "gorseller": [],
+          "harf": "B",
+          "metin": "$-24$"
+        },
+        {
+          "gorseller": [],
+          "harf": "C",
+          "metin": "$-10$"
+        },
+        {
+          "gorseller": [],
+          "harf": "D",
+          "metin": "$12$"
+        },
+        {
+          "gorseller": [],
+          "harf": "E",
+          "metin": "$24$"
+        }
+      ],
+      "soru_no": 10,
+      "test_id": "t1"
+    },
+    {
+      "cevap": "C",
+      "ders_tahmini": "matematik",
+      "gorseller": [],
+      "kaynak": {
+        "bbox": [
+          48.18899917602539,
+          80.52769470214844,
+          286.2981262207031,
+          174.1006622314453
+        ],
+        "devam_ediyor": false,
+        "pdf": "ayt.pdf",
+        "sayfa": 13
+      },
+      "metin": "$P(x+1) = (x^{2} - x - 2) \\cdot Q(x) + x + 1$ eşitliğinde $P(x)$ ve $Q(x)$ iki polinomdur. $Q(x)$ polinomunun katsayılar toplamı $3$'tür. Buna göre, $P(x)$ polinomunun $(x-2)$ ile bölümünden kalan kaçtır?",
+      "ortak_paragraf_id": null,
+      "secenekler": [
+        {
+          "gorseller": [],
+          "harf": "A",
+          "metin": "$-6$"
+        },
+        {
+          "gorseller": [],
+          "harf": "B",
+          "metin": "$-5$"
+        },
+        {
+          "gorseller": [],
+          "harf": "C",
+          "metin": "$-4$"
+        },
+        {
+          "gorseller": [],
+          "harf": "D",
+          "metin": "$-2$"
+        },
+        {
+          "gorseller": [],
+          "harf": "E",
+          "metin": "$0$"
+        }
+      ],
+      "soru_no": 1,
+      "test_id": "t2"
+    },
+    {
+      "cevap": "D",
+      "ders_tahmini": "matematik",
+      "gorseller": [
+        {
+          "ad": "s013_soru2_g0.png",
+          "boyut": 5278,
+          "sha256": "2cb85d23b8fb6c29270da323266e4d73c12bb7f7e42231f19c1a83d0ebd73bbf"
+        },
+        {
+          "ad": "s013_soru2_g1.png",
+          "boyut": 5096,
+          "sha256": "91753e389518e7088f167082816843ac1dba0d6d5b0b99a0a2177c04c6e3d1b1"
+        },
+        {
+          "ad": "s013_soru2_g2.png",
+          "boyut": 5211,
+          "sha256": "512dc6379c19fb680d869775e9b4d139420105929266d4b6a11ee14990c53f58"
+        },
+        {
+          "ad": "s013_soru2_g3.png",
+          "boyut": 5111,
+          "sha256": "c8cd03846da0c3e42f30f1004c9789bc946ed649b7c4451b130a73522d272c0f"
+        }
+      ],
+      "kaynak": {
+        "bbox": [
+          48.18280029296875,
+          250.33175659179688,
+          288.8495788574219,
+          527.4595947265625
+        ],
+        "devam_ediyor": false,
+        "pdf": "ayt.pdf",
+        "sayfa": 13
+      },
+      "metin": "$P(x)$ bir polinom; $n$, bir doğal sayı ve $a$, bir gerçel sayı olmak üzere, $^{n}P(x)_{a} = (x - a)^{n}$ tanımlaması yapılıyor. Bu tanımlamaya göre,\n\nI. $^{3}P(x)_{1}$ polinomunun katsayılarının toplamı $0$'dır.\n\nII. $^{4}P(x)_{2}$ polinomunun $(x-1)$ ile bölümünden kalan $1$'dir.\n\nIII. $^{1}P(x)_{3}$ polinomunun tek dereceli terimlerinin katsayılarının toplamı $-2$'dir.\n\nifadelerinden hangileri doğrudur?",
+      "ortak_paragraf_id": null,
+      "secenekler": [
+        {
+          "gorseller": [],
+          "harf": "A",
+          "metin": "Yalnız I"
+        },
+        {
+          "gorseller": [],
+          "harf": "B",
+          "metin": "Yalnız II"
+        },
+        {
+          "gorseller": [],
+          "harf": "C",
+          "metin": "Yalnız III"
+        },
+        {
+          "gorseller": [],
+          "harf": "D",
+          "metin": "I ve II"
+        },
+        {
+          "gorseller": [],
+          "harf": "E",
+          "metin": "I, II ve III"
+        }
+      ],
+      "soru_no": 2,
+      "test_id": "t2"
+    },
+    {
+      "cevap": "B",
+      "ders_tahmini": "matematik",
+      "gorseller": [],
+      "kaynak": {
+        "bbox": [
+          48.18899917602539,
+          603.6859741210938,
+          286.3000183105469,
+          697.1400146484375
+        ],
+        "devam_ediyor": false,
+        "pdf": "ayt.pdf",
+        "sayfa": 13
+      },
+      "metin": "$P(x)$ polinomu için, $P(x-2) + P(x+1) = 6x - 5$ eşitliği sağlanmaktadır. Buna göre, $P(2x+5)$ polinomunun $(x+3)$ ile bölümünden kalan kaçtır?",
+      "ortak_paragraf_id": null,
+      "secenekler": [
+        {
+          "gorseller": [],
+          "harf": "A",
+          "metin": "$-11$"
+        },
+        {
+          "gorseller": [],
+          "harf": "B",
+          "metin": "$-4$"
+        },
+        {
+          "gorseller": [],
+          "harf": "C",
+          "metin": "$7$"
+        },
+        {
+          "gorseller": [],
+          "harf": "D",
+          "metin": "$9$"
+        },
+        {
+          "gorseller": [],
+          "harf": "E",
+          "metin": "$13$"
+        }
+      ],
+      "soru_no": 3,
+      "test_id": "t2"
+    },
+    {
+      "cevap": "C",
+      "ders_tahmini": "matematik",
+      "gorseller": [
+        {
+          "ad": "s013_soru4_g0.png",
+          "boyut": 25481,
+          "sha256": "911ff3264f241606329c3c66f17624ff4026c5db4d30c0ff75c31f1bed6f3226"
+        }
+      ],
+      "kaynak": {
+        "bbox": [
+          314.64569091796875,
+          80.62930297851562,
+          555.2501831054688,
+          387.7518310546875
+        ],
+        "devam_ediyor": false,
+        "pdf": "ayt.pdf",
+        "sayfa": 13
+      },
+      "metin": "Aşağıda bir otomobil ile bir otobüsün uzunlukları verilmiştir: $ (x+2)$ birim ve $(3x+2)$ birim. Dikdörtgen şeklindeki bir otoparkın karşılıklı kenarlarına otomobiller ve otobüsler aşağıdaki gibi dizilmiştir. En arkadaki araçların arkalarında ve en öndeki araçların önlerinde boş yer yoktur. Arka arkaya park eden iki otomobil arası $2$ birim, arka arkaya park eden iki otobüs arası $7.5$ birimdir. Otoparkta $(x+10)$ tane otomobil, $(x+3)$ tane otobüs vardır. Buna göre, bu otoparkta kaç araç vardır?",
+      "ortak_paragraf_id": null,
+      "secenekler": [
+        {
+          "gorseller": [],
+          "harf": "A",
+          "metin": "13"
+        },
+        {
+          "gorseller": [],
+          "harf": "B",
+          "metin": "15"
+        },
+        {
+          "gorseller": [],
+          "harf": "C",
+          "metin": "17"
+        },
+        {
+          "gorseller": [],
+          "harf": "D",
+          "metin": "19"
+        },
+        {
+          "gorseller": [],
+          "harf": "E",
+          "metin": "21"
+        }
+      ],
+      "soru_no": 4,
+      "test_id": "t2"
+    },
+    {
+      "cevap": "E",
+      "ders_tahmini": "matematik",
+      "gorseller": [],
+      "kaynak": {
+        "bbox": [
+          314.6431884765625,
+          519.9915161132812,
+          534.4052734375,
+          663.7843627929688
+        ],
+        "devam_ediyor": false,
+        "pdf": "ayt.pdf",
+        "sayfa": 13
+      },
+      "metin": "Üçüncü dereceden bir $P(x)$ polinomunun sıfırları $x_{1} = -2$, $x_{2} = 1$ ve $x_{3} = 5$'tir. Buna göre,\n\nI. $P(x+1)$ polinomunun sıfırlarından biri $-1$'dir.\n\nII. $P(x-2)$ polinomunun sıfırlarından biri $0$'dır.\n\nIII. $P(x-3)$ polinomunun sıfırlarından biri $1$'dir.\n\nifadelerinden hangileri doğrudur?",
+      "ortak_paragraf_id": null,
+      "secenekler": [
+        {
+          "gorseller": [],
+          "harf": "A",
+          "metin": "Yalnız II"
+        },
+        {
+          "gorseller": [],
+          "harf": "B",
+          "metin": "Yalnız III"
+        },
+        {
+          "gorseller": [],
+          "harf": "C",
+          "metin": "I ve II"
+        },
+        {
+          "gorseller": [],
+          "harf": "D",
+          "metin": "I ve III"
+        },
+        {
+          "gorseller": [],
+          "harf": "E",
+          "metin": "II ve III"
+        }
+      ],
+      "soru_no": 5,
+      "test_id": "t2"
+    },
+    {
+      "cevap": "A",
+      "ders_tahmini": "matematik",
+      "gorseller": [],
+      "kaynak": {
+        "bbox": [
+          56.692901611328125,
+          63.62130355834961,
+          294.806396484375,
+          157.0827178955078
+        ],
+        "devam_ediyor": false,
+        "pdf": "ayt.pdf",
+        "sayfa": 14
+      },
+      "metin": "$P(x)$ polinomunun $(x+2)$ ile bölümünden kalan $3$, $(x-1)$ ile bölümünden kalan $12$'dir.\n\nBuna göre, $P(x)$ polinomunun $(x^{2}+x-2)$ ile bölümünden kalan aşağıdakilerden hangisidir?",
+      "ortak_paragraf_id": null,
+      "secenekler": [
+        {
+          "gorseller": [],
+          "harf": "A",
+          "metin": "$3x+9$"
+        },
+        {
+          "gorseller": [],
+          "harf": "B",
+          "metin": "$3x$"
+        },
+        {
+          "gorseller": [],
+          "harf": "C",
+          "metin": "$x+5$"
+        },
+        {
+          "gorseller": [],
+          "harf": "E",
+          "metin": "$5x+7$"
+        },
+        {
+          "gorseller": [],
+          "harf": "E",
+          "metin": "$36$"
+        }
+      ],
+      "soru_no": 6,
+      "test_id": "t2"
+    },
+    {
+      "cevap": "C",
+      "ders_tahmini": "matematik",
+      "gorseller": [],
+      "kaynak": {
+        "bbox": [
+          56.692901611328125,
+          326.65283203125,
+          297.3053894042969,
+          412.2768249511719
+        ],
+        "devam_ediyor": false,
+        "pdf": "ayt.pdf",
+        "sayfa": 14
+      },
+      "metin": "$P(x)$ polinomunun $(x-1)$ ile bölümünden kalan $-17$'dir.\n\n$P(x-1)$ polinomunun sabit terimi $-43$'tür.\n\nBuna göre, $P(x)$ polinomun tek dereceli terimlerinin katsayıları toplamı kaçtır?",
+      "ortak_paragraf_id": null,
+      "secenekler": [
+        {
+          "gorseller": [],
+          "harf": "A",
+          "metin": "$-30$"
+        },
+        {
+          "gorseller": [],
+          "harf": "B",
+          "metin": "$-13$"
+        },
+        {
+          "gorseller": [],
+          "harf": "C",
+          "metin": "$13$"
+        },
+        {
+          "gorseller": [],
+          "harf": "D",
+          "metin": "$26$"
+        },
+        {
+          "gorseller": [],
+          "harf": "E",
+          "metin": "$60$"
+        }
+      ],
+      "soru_no": 7,
+      "test_id": "t2"
+    },
+    {
+      "cevap": "C",
+      "ders_tahmini": "matematik",
+      "gorseller": [],
+      "kaynak": {
+        "bbox": [
+          56.692901611328125,
+          600.5189819335938,
+          297.29644775390625,
+          675.3145751953125
+        ],
+        "devam_ediyor": false,
+        "pdf": "ayt.pdf",
+        "sayfa": 14
+      },
+      "metin": "$P(x)$ polinomunun $(x^{2}-9)$ ile bölümünden elde edilen bölüm $Q(x)$ ve kalan $(x+4)$'tür.\n\nBuna göre, $P^{2}(x)$ polinomunun $(x-3)$ ile bölümünden kalan kaçtır?",
+      "ortak_paragraf_id": null,
+      "secenekler": [
+        {
+          "gorseller": [],
+          "harf": "A",
+          "metin": "$11$"
+        },
+        {
+          "gorseller": [],
+          "harf": "B",
+          "metin": "$17$"
+        },
+        {
+          "gorseller": [],
+          "harf": "C",
+          "metin": "$49$"
+        },
+        {
+          "gorseller": [],
+          "harf": "D",
+          "metin": "$51$"
+        },
+        {
+          "gorseller": [],
+          "harf": "E",
+          "metin": "$63$"
+        }
+      ],
+      "soru_no": 8,
+      "test_id": "t2"
+    },
+    {
+      "cevap": "C",
+      "ders_tahmini": "matematik",
+      "gorseller": [
+        {
+          "ad": "s014_soru9_g0.png",
+          "boyut": 9848,
+          "sha256": "00eea3ae816ce74f8678fbe1a4afaef790ac0c85485acd36ff9464589392f991"
+        }
+      ],
+      "kaynak": {
+        "bbox": [
+          323.14959716796875,
+          63.62130355834961,
+          563.7647094726562,
+          315.251708984375
+        ],
+        "devam_ediyor": false,
+        "pdf": "ayt.pdf",
+        "sayfa": 14
+      },
+      "metin": "$x>4$ olmak üzere, bir kenarı $x$ birim olan Şekil 1'deki kare şeklindeki bir kartonun köşelerinden bir kenarı $2$ birim olan kareler kesiliyor. Daha sonra kalan karton katlanarak Şekil 2'deki üstü açık bir kare prizma elde ediliyor.\n\nElde edilen kare prizmanın hacmini veren polinom $P(x)$ olduğuna göre, $P(6)$ kaçtır?",
+      "ortak_paragraf_id": null,
+      "secenekler": [
+        {
+          "gorseller": [],
+          "harf": "A",
+          "metin": "$4$"
+        },
+        {
+          "gorseller": [],
+          "harf": "B",
+          "metin": "$6$"
+        },
+        {
+          "gorseller": [],
+          "harf": "C",
+          "metin": "$8$"
+        },
+        {
+          "gorseller": [],
+          "harf": "D",
+          "metin": "$16$"
+        },
+        {
+          "gorseller": [],
+          "harf": "E",
+          "metin": "$24$"
+        }
+      ],
+      "soru_no": 9,
+      "test_id": "t2"
+    },
+    {
+      "cevap": "D",
+      "ders_tahmini": "matematik",
+      "gorseller": [],
+      "kaynak": {
+        "bbox": [
+          323.1470947265625,
+          467.47174072265625,
+          563.7569580078125,
+          666.1026000976562
+        ],
+        "devam_ediyor": false,
+        "pdf": "ayt.pdf",
+        "sayfa": 14
+      },
+      "metin": "P(x) bir polinom olmak üzere, P(x) = 0 denkleminin kökü varsa, bu köklere P(x) polinomunun sıfırları (kökleri) denir.\n\n$P(x)=x^{3}-mx^{2}+26x-24$\n\npolinomunun sıfırlarından biri $x_{1}=2$'dir.\n\nBuna göre,\n\nI. $m=9$'dur.\n\nII. $P(x)$ polinomunun bir başka sıfırı $x_{2}=3$'tür.\n\nIII. $P(x)$ polinomunun sıfırlarının çarpımı sabit terime eşittir.\n\nifadelerinden hangileri doğrudur?",
+      "ortak_paragraf_id": null,
+      "secenekler": [
+        {
+          "gorseller": [],
+          "harf": "A",
+          "metin": "Yalnız I"
+        },
+        {
+          "gorseller": [],
+          "harf": "B",
+          "metin": "Yalnız II"
+        },
+        {
+          "gorseller": [],
+          "harf": "C",
+          "metin": "Yalnız III"
+        },
+        {
+          "gorseller": [],
+          "harf": "D",
+          "metin": "I ve II"
+        },
+        {
+          "gorseller": [],
+          "harf": "E",
+          "metin": "I, II ve III"
+        }
+      ],
+      "soru_no": 10,
+      "test_id": "t2"
+    }
+  ],
+  "testler": [
+    {
+      "cevap_anahtari": {
+        "1": "C",
+        "10": "A",
+        "2": "B",
+        "3": "E",
+        "4": "D",
+        "5": "B",
+        "6": "E",
+        "7": "B",
+        "8": "D",
+        "9": "C"
+      },
+      "id": "t1",
+      "konu": "Polinomlar - I",
+      "sayfalar": [
+        11,
+        12
+      ],
+      "test_adi": "TEST-1",
+      "test_no": 1,
+      "unite": "1. ÜNİTE • Polinomlar"
+    },
+    {
+      "cevap_anahtari": {
+        "1": "C",
+        "10": "D",
+        "2": "D",
+        "3": "B",
+        "4": "C",
+        "5": "E",
+        "6": "A",
+        "7": "C",
+        "8": "C",
+        "9": "C"
+      },
+      "id": "t2",
+      "konu": null,
+      "sayfalar": [
+        13,
+        14
+      ],
+      "test_adi": "Polinomlar - II",
+      "test_no": 2,
+      "unite": "1. ÜNİTE • Polinomlar"
+    }
+  ],
+  "uyarilar": []
+}

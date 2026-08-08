@@ -1,0 +1,285 @@
+{
+  "paragraflar": [],
+  "sorular": [
+    {
+      "soru_no": 1,
+      "metin": "$P(x) = (x^{3} - 3x^{2} + 5x - 1)^{4} \\cdot (x^{3} + x^{2} - 2x)^{2}$ polinomu veriliyor.\n\nBuna göre, $P(x - 1)$ polinomunun katsayılar toplamı ile $P(x + 1)$ polinomunun sabit teriminin toplamı kaçtır?",
+      "secenekler": [
+        {
+          "harf": "A",
+          "metin": "$-8$",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        },
+        {
+          "harf": "B",
+          "metin": "$-2$",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        },
+        {
+          "harf": "C",
+          "metin": "$0$",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        },
+        {
+          "harf": "D",
+          "metin": "$4$",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        },
+        {
+          "harf": "E",
+          "metin": "$8$",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        }
+      ],
+      "ortak_paragraf_id": null,
+      "ders_tahmini": "matematik",
+      "blok_indeksleri": [
+        3,
+        4,
+        5,
+        6
+      ],
+      "gorsel_bolge_indeksleri": [],
+      "ek_gorsel_bbox": [],
+      "devam_ediyor": false
+    },
+    {
+      "soru_no": 2,
+      "metin": "$P(x)$ polinomu,\n\n$x \\cdot P(x) - P(x + 1) = 2x^{2} + x - 5$ eşitliğini sağlamaktadır.\n\nBuna göre, $P(x)$ polinomunun $(x - 3)$ ile bölümünden kalan kaçtır?",
+      "secenekler": [
+        {
+          "harf": "A",
+          "metin": "$6$",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        },
+        {
+          "harf": "B",
+          "metin": "$9$",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        },
+        {
+          "harf": "C",
+          "metin": "$12$",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        },
+        {
+          "harf": "D",
+          "metin": "$15$",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        },
+        {
+          "harf": "E",
+          "metin": "$18$",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        }
+      ],
+      "ortak_paragraf_id": null,
+      "ders_tahmini": "matematik",
+      "blok_indeksleri": [
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "gorsel_bolge_indeksleri": [],
+      "ek_gorsel_bbox": [],
+      "devam_ediyor": false
+    },
+    {
+      "soru_no": 3,
+      "metin": "Yarıçapı $r$ birim olan dairenin alanı, $S = \\pi r^{2}$ birimkaredir.\n\nSeçkin, yeni aldığı aracının 4 tekerinin dışarıya bakan yan yüzeylerine özel takviye yaptırmıştır. Tekerin yarıçapı $(x + 1)$ birim, jant yarıçapı $(x - 2)$ birimdir.\n\nYapılan $\\pi$ birimkarelik takviyenin maliyeti $(2x-1)$ liradır.\n\nBuna göre, bir tekere yapılan takviyenin maliyetini veren polinom $P(x)$ olduğuna göre, $P(4)$ kaçtır?",
+      "secenekler": [
+        {
+          "harf": "A",
+          "metin": "$121$",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        },
+        {
+          "harf": "B",
+          "metin": "$128$",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        },
+        {
+          "harf": "C",
+          "metin": "$135$",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        },
+        {
+          "harf": "D",
+          "metin": "$143$",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        },
+        {
+          "harf": "E",
+          "metin": "$147$",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        }
+      ],
+      "ortak_paragraf_id": null,
+      "ders_tahmini": "matematik",
+      "blok_indeksleri": [
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19
+      ],
+      "gorsel_bolge_indeksleri": [
+        1
+      ],
+      "ek_gorsel_bbox": [],
+      "devam_ediyor": false
+    },
+    {
+      "soru_no": 4,
+      "metin": "Bir pastanede yapılan su böreği ve baklavanın dikdörtgen tepsi içindeki boyutları aşağıda verilmiştir.\n\nSu böreği ve baklava, bir kenarı $(x + 3)$ birim olan kare dilimlere ayrılarak satılıyor. Satışa sunulan bir dilim su böreği $20$ TL, bir dilim baklava $30$ TL’dir.\n\nBuna göre, bir tepsi su böreği ve bir tepsi baklava satışından elde edilecek parayı TL cinsinden veren polinom fonksiyonu aşağıdakilerden hangisidir?",
+      "secenekler": [
+        {
+          "harf": "A",
+          "metin": "$50x^{2} - 100x - 150$",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        },
+        {
+          "harf": "B",
+          "metin": "$50x^{2} + 100x - 150$",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        },
+        {
+          "harf": "C",
+          "metin": "$50x^{2} + 180x - 250$",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        },
+        {
+          "harf": "D",
+          "metin": "$50x^{2} - 180x + 70$",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        },
+        {
+          "harf": "E",
+          "metin": "$50x^{2} - 180x + 250$",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        }
+      ],
+      "ortak_paragraf_id": null,
+      "ders_tahmini": "matematik",
+      "blok_indeksleri": [
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33
+      ],
+      "gorsel_bolge_indeksleri": [
+        2,
+        3
+      ],
+      "ek_gorsel_bbox": [],
+      "devam_ediyor": false
+    },
+    {
+      "soru_no": 5,
+      "metin": "Eşitlik\n\n$\\displaystyle \\frac{4}{x^{3} - 2x^{2}} = \\frac{K}{x} + \\frac{L}{x^{2}} + \\frac{M}{x - 2}$\n\nbir özdeşliktir.\n\nBuna göre; $K$, $L$ ve $M$ sayıları aşağıdakilerin hangisinde doğru verilmiştir?",
+      "secenekler": [
+        {
+          "harf": "A",
+          "metin": "$K=1,\\; L=-2,\\; M=-1$",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        },
+        {
+          "harf": "B",
+          "metin": "$K=-1,\\; L=-2,\\; M=1$",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        },
+        {
+          "harf": "C",
+          "metin": "$K=-1,\\; L=2,\\; M=-1$",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        },
+        {
+          "harf": "D",
+          "metin": "$K=-1,\\; L=2,\\; M=1$",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        },
+        {
+          "harf": "E",
+          "metin": "$K=1,\\; L=2,\\; M=-1$",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        }
+      ],
+      "ortak_paragraf_id": null,
+      "ders_tahmini": "matematik",
+      "blok_indeksleri": [
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "gorsel_bolge_indeksleri": [],
+      "ek_gorsel_bbox": [],
+      "devam_ediyor": false
+    }
+  ],
+  "gurultu_blok_indeksleri": [
+    0,
+    1,
+    2
+  ],
+  "cevap_anahtari": [],
+  "test_bilgisi": {
+    "test_no": 1,
+    "test_adi": "TEST-1",
+    "konu": "Polinomlar - I",
+    "unite": "1. ÜNİTE • Polinomlar"
+  }
+}

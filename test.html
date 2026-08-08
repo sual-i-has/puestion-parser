@@ -92,7 +92,6 @@
       <select id="backend"><option>openai</option><option>claude</option></select>
     </label>
     <label>model: <input type="text" id="model" placeholder="(varsayılan)"></label>
-    <label><input type="checkbox" id="use_mathpix"> use_mathpix</label>
     <label><input type="checkbox" id="gorsel_base64" checked> gorsel_base64</label>
     <button id="gonder">Gönder</button>
     <span id="durum"></span>
@@ -132,7 +131,6 @@ document.getElementById("gonder").onclick = async () => {
   if (pages) params.set("pages", pages);
   if (model) params.set("model", model);
   params.set("backend", document.getElementById("backend").value);
-  params.set("use_mathpix", document.getElementById("use_mathpix").checked);
 
   const fd = new FormData();
   fd.append("file", f);

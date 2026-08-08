@@ -1,0 +1,312 @@
+{
+  "paragraflar": [],
+  "sorular": [
+    {
+      "soru_no": 6,
+      "metin": "$P(x)$ polinomunun $(x+2)$ ile bölümünden kalan $3$, $(x-1)$ ile bölümünden kalan $12$'dir.\n\nBuna göre, $P(x)$ polinomunun $(x^{2}+x-2)$ ile bölümünden kalan aşağıdakilerden hangisidir?",
+      "secenekler": [
+        {
+          "harf": "A",
+          "metin": "$3x+9$",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        },
+        {
+          "harf": "B",
+          "metin": "$3x$",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        },
+        {
+          "harf": "C",
+          "metin": "$x+5$",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        },
+        {
+          "harf": "E",
+          "metin": "$5x+7$",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        },
+        {
+          "harf": "E",
+          "metin": "$36$",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        }
+      ],
+      "ortak_paragraf_id": null,
+      "ders_tahmini": "matematik",
+      "blok_indeksleri": [
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "gorsel_bolge_indeksleri": [],
+      "ek_gorsel_bbox": [],
+      "devam_ediyor": false
+    },
+    {
+      "soru_no": 7,
+      "metin": "$P(x)$ polinomunun $(x-1)$ ile bölümünden kalan $-17$'dir.\n\n$P(x-1)$ polinomunun sabit terimi $-43$'tür.\n\nBuna göre, $P(x)$ polinomun tek dereceli terimlerinin katsayıları toplamı kaçtır?",
+      "secenekler": [
+        {
+          "harf": "A",
+          "metin": "$-30$",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        },
+        {
+          "harf": "B",
+          "metin": "$-13$",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        },
+        {
+          "harf": "C",
+          "metin": "$13$",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        },
+        {
+          "harf": "D",
+          "metin": "$26$",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        },
+        {
+          "harf": "E",
+          "metin": "$60$",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        }
+      ],
+      "ortak_paragraf_id": null,
+      "ders_tahmini": "matematik",
+      "blok_indeksleri": [
+        9,
+        10,
+        11,
+        12
+      ],
+      "gorsel_bolge_indeksleri": [],
+      "ek_gorsel_bbox": [],
+      "devam_ediyor": false
+    },
+    {
+      "soru_no": 8,
+      "metin": "$P(x)$ polinomunun $(x^{2}-9)$ ile bölümünden elde edilen bölüm $Q(x)$ ve kalan $(x+4)$'tür.\n\nBuna göre, $P^{2}(x)$ polinomunun $(x-3)$ ile bölümünden kalan kaçtır?",
+      "secenekler": [
+        {
+          "harf": "A",
+          "metin": "$11$",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        },
+        {
+          "harf": "B",
+          "metin": "$17$",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        },
+        {
+          "harf": "C",
+          "metin": "$49$",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        },
+        {
+          "harf": "D",
+          "metin": "$51$",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        },
+        {
+          "harf": "E",
+          "metin": "$63$",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        }
+      ],
+      "ortak_paragraf_id": null,
+      "ders_tahmini": "matematik",
+      "blok_indeksleri": [
+        13,
+        14,
+        15
+      ],
+      "gorsel_bolge_indeksleri": [],
+      "ek_gorsel_bbox": [],
+      "devam_ediyor": false
+    },
+    {
+      "soru_no": 9,
+      "metin": "$x>4$ olmak üzere, bir kenarı $x$ birim olan Şekil 1'deki kare şeklindeki bir kartonun köşelerinden bir kenarı $2$ birim olan kareler kesiliyor. Daha sonra kalan karton katlanarak Şekil 2'deki üstü açık bir kare prizma elde ediliyor.\n\nElde edilen kare prizmanın hacmini veren polinom $P(x)$ olduğuna göre, $P(6)$ kaçtır?",
+      "secenekler": [
+        {
+          "harf": "A",
+          "metin": "$4$",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        },
+        {
+          "harf": "B",
+          "metin": "$6$",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        },
+        {
+          "harf": "C",
+          "metin": "$8$",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        },
+        {
+          "harf": "D",
+          "metin": "$16$",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        },
+        {
+          "harf": "E",
+          "metin": "$24$",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        }
+      ],
+      "ortak_paragraf_id": null,
+      "ders_tahmini": "matematik",
+      "blok_indeksleri": [
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28
+      ],
+      "gorsel_bolge_indeksleri": [
+        3
+      ],
+      "ek_gorsel_bbox": [],
+      "devam_ediyor": false
+    },
+    {
+      "soru_no": 10,
+      "metin": "P(x) bir polinom olmak üzere, P(x) = 0 denkleminin kökü varsa, bu köklere P(x) polinomunun sıfırları (kökleri) denir.\n\n$P(x)=x^{3}-mx^{2}+26x-24$\n\npolinomunun sıfırlarından biri $x_{1}=2$'dir.\n\nBuna göre,\n\nI. $m=9$'dur.\n\nII. $P(x)$ polinomunun bir başka sıfırı $x_{2}=3$'tür.\n\nIII. $P(x)$ polinomunun sıfırlarının çarpımı sabit terime eşittir.\n\nifadelerinden hangileri doğrudur?",
+      "secenekler": [
+        {
+          "harf": "A",
+          "metin": "Yalnız I",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        },
+        {
+          "harf": "B",
+          "metin": "Yalnız II",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        },
+        {
+          "harf": "C",
+          "metin": "Yalnız III",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        },
+        {
+          "harf": "D",
+          "metin": "I ve II",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        },
+        {
+          "harf": "E",
+          "metin": "I, II ve III",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        }
+      ],
+      "ortak_paragraf_id": null,
+      "ders_tahmini": "matematik",
+      "blok_indeksleri": [
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39
+      ],
+      "gorsel_bolge_indeksleri": [],
+      "ek_gorsel_bbox": [],
+      "devam_ediyor": false
+    }
+  ],
+  "gurultu_blok_indeksleri": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "cevap_anahtari": [
+    {
+      "soru_no": 1,
+      "cevap": "C"
+    },
+    {
+      "soru_no": 2,
+      "cevap": "D"
+    },
+    {
+      "soru_no": 3,
+      "cevap": "B"
+    },
+    {
+      "soru_no": 4,
+      "cevap": "C"
+    },
+    {
+      "soru_no": 5,
+      "cevap": "E"
+    },
+    {
+      "soru_no": 6,
+      "cevap": "A"
+    },
+    {
+      "soru_no": 7,
+      "cevap": "C"
+    },
+    {
+      "soru_no": 8,
+      "cevap": "C"
+    },
+    {
+      "soru_no": 9,
+      "cevap": "C"
+    },
+    {
+      "soru_no": 10,
+      "cevap": "D"
+    }
+  ],
+  "test_bilgisi": {
+    "test_no": null,
+    "test_adi": null,
+    "konu": null,
+    "unite": null
+  }
+}

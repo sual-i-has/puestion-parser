@@ -1,0 +1,4 @@
+# Gelistirme/test bagimliliklari (uretimde gerekmez)
+-r requirements.txt
+
+pytest>=8.0
