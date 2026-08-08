@@ -47,10 +47,10 @@ def store():
 def pdf_key():
     """PDF'i R2'ye bir kez yukler; testler ayni anahtari paylasir (yukleme
     yavas, is id'sinden bagimsiz)."""
-    gecici_id = f"_test_{uuid.uuid4().hex[:12]}"
-    key = storage.put_pdf(gecici_id, PDF_YOLU.read_bytes(), "ayt.pdf")
+    ad = f"_test_{uuid.uuid4().hex[:12]}_ayt.pdf"
+    key = storage.put_pdf(ad, PDF_YOLU.read_bytes())
     yield key
-    storage.delete_prefix(f"{storage.PDF_PREFIX}/{gecici_id}/")
+    storage.delete(key)
 
 
 @pytest.fixture

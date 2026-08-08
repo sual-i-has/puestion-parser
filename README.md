@@ -150,7 +150,7 @@ değildir — o an işlenen öbek biter, sonrası durur.
 
 | Ne | Nerede | Ömrü |
 |---|---|---|
-| Girdi PDF'i | R2 `temporary/{yukleme_id}/` | 7 gün (yaşam döngüsü kuralı) |
+| Girdi PDF'i | R2 `temporary/{dosya_adi}` | 7 gün (yaşam döngüsü kuralı) |
 | Sayfa render'ı | **Hiçbir yerde** | Anlık — PDF'ten 0.1 sn'de bedavaya yeniden üretilir |
 | Kesilmiş soru görselleri | R2 `question_image/{is_id}/` | Kalıcı (ürünün kendisi) |
 | İş durumu + sayfa checkpoint'leri | Redis | İş bitince 24 saat TTL |

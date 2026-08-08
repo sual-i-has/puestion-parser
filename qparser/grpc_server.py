@@ -15,6 +15,7 @@ from __future__ import annotations
 import os
 import signal
 import sys
+import uuid
 from concurrent import futures
 from typing import Iterator
 
@@ -149,8 +150,8 @@ class QParserServicer(pb_grpc.QParserServicer):
         except Exception as e:
             context.abort(grpc.StatusCode.INVALID_ARGUMENT, f"PDF acilamadi: {e}")
 
-        import uuid
-        key = storage.put_pdf(f"yukleme_{uuid.uuid4().hex[:12]}", icerik, dosya_adi)
+        # Ada rastgele onek: ayni adli iki yukleme birbirinin uzerine yazmasin
+        key = storage.put_pdf(f"{uuid.uuid4().hex[:12]}_{dosya_adi}", icerik)
         return pb.UploadPdfResponse(pdf_key=key, boyut_bayt=len(icerik))
 
     def SubmitJob(self, request: pb.SubmitJobRequest, context) -> pb.JobStatus:

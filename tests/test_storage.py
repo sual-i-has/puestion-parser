@@ -24,14 +24,15 @@ def is_id():
     """Her test icin benzersiz is id'si; sonunda tum nesneleri temizler."""
     _id = f"_test_{uuid.uuid4().hex[:12]}"
     yield _id
-    storage.delete_prefix(f"{storage.PDF_PREFIX}/{_id}/")
+    storage.delete_prefix(f"{storage.PDF_PREFIX}/{_id}")
     storage.delete_prefix(storage.is_gorsel_oneki(_id))
 
 
 # --- anahtar semasi (ag gerektirmez) ---------------------------------------
 
-def test_pdf_temporary_altinda_durur():
-    assert storage.pdf_key("abc123") == "temporary/abc123/girdi.pdf"
+def test_pdf_temporary_altinda_duz_durur():
+    """Ara klasor yok — benzersizligi dosya adi tasir, sorumlulugu yukleyende."""
+    assert storage.pdf_key("abc123_ayt.pdf") == "temporary/abc123_ayt.pdf"
 
 
 def test_gorsel_question_image_altinda_is_klasorunde_durur():
@@ -100,7 +101,7 @@ def test_is_bittiginde_pdf_silinip_gorseller_kalabilir(is_id):
     pdf_k = storage.put_pdf(is_id, b"%PDF-1.7 test")
     gorsel_k = storage.put_gorsel(is_id, "g0.png", b"\x89PNG test")
 
-    storage.delete_prefix(f"{storage.PDF_PREFIX}/{is_id}/")
+    storage.delete_prefix(f"{storage.PDF_PREFIX}/{is_id}")
 
     assert storage.exists(pdf_k) is False
     assert storage.exists(gorsel_k) is True

@@ -57,10 +57,10 @@ def stub(store):
 
 @pytest.fixture
 def pdf_key():
-    gecici_id = f"_test_{uuid.uuid4().hex[:12]}"
-    key = storage.put_pdf(gecici_id, b"%PDF-1.7\n" + b"x" * 500, "sahte.pdf")
+    ad = f"_test_{uuid.uuid4().hex[:12]}_sahte.pdf"
+    key = storage.put_pdf(ad, b"%PDF-1.7\n" + b"x" * 500)
     yield key
-    storage.delete_prefix(f"{storage.PDF_PREFIX}/{gecici_id}/")
+    storage.delete(key)
 
 
 # --- SubmitJob -------------------------------------------------------------

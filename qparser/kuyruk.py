@@ -59,9 +59,9 @@ def komut_gonder(store: JobStore, args) -> int:
         return 1
 
     baytlar = pdf.read_bytes()
-    # PDF is kaydindan once yuklenmeli (is_id henuz yok); gecici prefix'te
-    # durur, yasam dongusu kurali 7 gun sonra siler
-    pdf_key = storage.put_pdf(f"cli_{uuid.uuid4().hex[:12]}", baytlar, pdf.name)
+    # Ada rastgele onek: ayni adli iki PDF birbirinin uzerine yazmasin
+    # (bir is calisirken girdisi degisirse checkpoint yanlis dosyayi okur)
+    pdf_key = storage.put_pdf(f"{uuid.uuid4().hex[:12]}_{pdf.name}", baytlar)
     print(f"PDF yuklendi: {pdf_key} ({len(baytlar) / 1024:.0f} KB)")
 
     is_id = store.gonder(pdf_key, dosya_adi=pdf.name, params={
