@@ -39,114 +39,147 @@ kesemez — çünkü kesme işine hiç karışmaz.
 
 | Dosya | Görevi | LLM çağırır mı? |
 |---|---|---|
-| `qparser/cli.py` | Komut satırı girişi. Argümanları okur, `parse_pdf`'i çağırır, sonucu diske yazar. | Hayır (dolaylı) |
-| `qparser/api.py` | HTTP girişi. PDF'i alır, kuyruğa atar, sonucu JSON döner. | Hayır (dolaylı) |
-| `qparser/jobs.py` | İş kuyruğu. PDF'i arka planda işler, durumu takip eder. | Hayır (dolaylı) |
-| `qparser/pipeline.py` | **Motor.** Tüm akışı yöneten `parse_pdf` burada. | Evet (segmenter üzerinden) |
+**Ayrıştırma çekirdeği** — PDF'ten soruya:
+
+| Dosya | Görevi | LLM çağırır mı? |
+|---|---|---|
+| `qparser/pipeline.py` | **Motor.** `build_page_result` + `assemble` + `parse_pdf`. | Evet (segmenter üzerinden) |
 | `qparser/pdf_loader.py` | PDF'ten render + metin blokları + görsel bölgeler çıkarır. | **Hayır** |
 | `qparser/cropper.py` | Verilen koordinattan render üzerinden PNG keser. | **Hayır** |
 | `qparser/segmenter.py` | **Prompt + JSON şeması burada.** Claude backend'i. | **Evet** |
 | `qparser/segmenter_openai.py` | OpenAI backend'i. Prompt ve şemayı `segmenter.py`'dan alır. | **Evet** |
 | `qparser/models.py` | Veri yapıları: `TextBlock`, `ImageRegion`, `PageData`. | Hayır |
 
-**Bağımlılık yönü:** `cli.py` / `api.py` → `jobs.py` → `pipeline.py` → (`pdf_loader.py`, `segmenter*.py`, `cropper.py`)
+**Servis katmanı** — kuyruk, depo, arayüz:
 
-`pipeline.py` merkez. Her şey oradan geçer.
+| Dosya | Görevi |
+|---|---|
+| `qparser/grpc_server.py` | gRPC servisi. İşi kuyruğa koyar, durum/sonuç döner. **İşi kendisi işlemez.** |
+| `qparser/worker.py` | İşçi süreci. Kuyruktan alır, sayfa sayfa işler, checkpoint yazar. |
+| `qparser/jobstore.py` | Redis: kuyruk (Stream), iş durumu, sayfa checkpoint'leri, iptal bayrağı. |
+| `qparser/storage.py` | Cloudflare R2: girdi PDF'i + üretilen soru görselleri. |
+| `qparser/kuyruk.py` | Geliştirme aracı: PDF yükle, iş gönder, durum sor, sonucu indir. |
+| `qparser/cli.py` | Altyapısız tek seferlik çalıştırma (kuyruk/depo kullanmaz). |
+| `proto/qparser/pb/service.proto` | gRPC sözleşmesi. `qparser/pb/` altındaki Python kodu buradan üretilir. |
+
+**Bağımlılık yönü:**
+
+```
+grpc_server.py ─┐
+                ├─> jobstore.py (Redis)
+worker.py ──────┘
+   │
+   ├─> storage.py (R2)
+   └─> pipeline.py ─> (pdf_loader.py, segmenter*.py, cropper.py)
+
+cli.py ─────────────> pipeline.py          (Redis/R2 yok)
+```
+
+`pipeline.py` **ne Redis'i ne R2'yi bilir.** Bu kasıtlıdır: CLI hiçbir altyapı
+kurmadan çalışır, testler ağa çıkmadan koşar.
 
 ---
 
 ## 3. Baştan sona akış
 
-### 3.0 — PDF nereden giriyor? İki kapı var
+### 3.0 — Sistem nasıl kurulu?
 
-**Kapı A — Komut satırı** (`cli.py`)
+Üç ayrı süreç var, birbirinden bağımsız çalışırlar:
 
-```powershell
-.\.venv\Scripts\python.exe -m qparser girdi.pdf -o cikti
+```
+Ana servis
+    │  1. PDF'i R2'ye yükler
+    │  2. SubmitJob(pdf_key) ──────────> gRPC servisi (50051)
+    │                                         │  işi Redis'e yazar, is_id döner
+    │  3. GetStatus(is_id) <───────────────── │  (PDF'i İŞLEMEZ)
+    │  4. GetResult(is_id) <───────────────── ┘
+    │
+    └──────────────────────────────────> Redis (kuyruk + durum + checkpoint)
+                                              ▲
+                                              │  iş al / checkpoint yaz
+                                              ▼
+                                          Worker (1..N adet)
+                                              │  PDF'i R2'den çeker
+                                              │  sayfa sayfa işler
+                                              └─> görselleri R2'ye yazar
 ```
 
-`python -m qparser` çağrısı `cli.py` içindeki `main()` fonksiyonunu çalıştırır.
+**Neden ayrı süreçler?** gRPC servisi çökse bile işler devam eder; worker sayısı
+ayrı ölçeklenir; uzun süren iş isteği bloke etmez.
 
-**Kapı B — HTTP** (`api.py`)
-
-```bash
-curl -X POST "http://localhost:8000/jobs" -F "file=@sinav.pdf"
-```
-
-Bu `api.py` içindeki `create_job()` fonksiyonuna düşer.
-
-İkisi de farklı yollardan **aynı yere** varır: `pipeline.py` içindeki `parse_pdf()`.
+**Neden dosya gRPC'den geçmiyor?** PDF R2'de durur, mesajda yalnızca anahtarı
+gider. Mesaj birkaç yüz bayt kalır — boyut sınırı, parçalama, bellek derdi olmaz.
+(Deposu olmayan istemciler için `UploadPdf` akışı da var.)
 
 ---
 
-### 3.1 — Kapı A: CLI ne yapıyor?
+### 3.1 — İş yaşam döngüsü
 
-`cli.main()` sırayla:
+**`SubmitJob`** → `jobstore.gonder()`:
 
-1. **`load_dotenv()`** — `.env` dosyasını okur, `OPENAI_API_KEY` gibi anahtarları
-   ortam değişkeni yapar.
-2. **`argparse`** — komut satırı parametrelerini ayrıştırır (`--pages`, `--model`,
-   `--zoom`, `--dry-run`, `--backend`).
-3. **`pdf_loader.open_pdf(path)`** — PDF'i açar, bir `pymupdf.Document` nesnesi döner.
-   Bu nesne dosyanın tamamını temsil eder; sayfalara `doc[0]`, `doc[1]` diye erişilir.
-4. **`parse_pages_spec(args.pages, doc.page_count)`** — `"1-5,7"` gibi bir metni
-   `[0,1,2,3,4,6]` listesine çevirir (0 tabanlı). Sadece kaç sayfa işleneceğini
-   ekrana yazmak için.
-5. **`--dry-run` verilmişse:** LLM'e hiç gitmez. Her sayfa için `_dump_dry_run()`
-   çalışır, blokları/bölgeleri JSON olarak diske yazar ve çıkar. **Ücretsizdir**,
-   blok tespitini incelemek için kullanılır.
-6. **Normal durumda:** `parse_pdf()` çağrılır → asıl iş orada olur (3.3'e bak).
-7. `parse_pdf` bittiğinde elde bir sözlük vardır ve görseller **bellekte PNG
-   bytes** olarak durur. `yaz()` yardımcısı bunları `cikti/gorseller/` altına yazar
-   ve JSON'daki `gorseller` alanını dosya yoluna çevirir.
-8. `cikti/sorular.json` yazılır, `uyarilar` stderr'e basılır.
+1. Redis'te iş kaydı açılır (`durum="kuyrukta"`, `pdf_key`, parametreler).
+2. **Sonra** kuyruğa (Stream) atılır. Sıra bu yönde olmalı — tersi olsa worker
+   işi kaydı oluşmadan alabilirdi.
+3. `is_id` hemen döner. PDF henüz işlenmemiştir.
 
----
+**Worker** kuyruktan alır ve:
 
-### 3.2 — Kapı B: API ne yapıyor?
+1. PDF'i R2'den çeker, `store.basladi(sayfa_toplam)`.
+2. **Kayıtlı sayfaları atlar** — kesintiden dönüşte tekrar LLM'e gitmez.
+3. Kalan sayfaları **öbek öbek** (5'erli) işler:
+   - render **SIRAYLA** (PyMuPDF thread-güvenli değil)
+   - LLM + kırpma + yükleme + checkpoint **PARALEL**
+   - her sayfa için: **önce görseller R2'ye → sonra Redis'e "sayfa bitti"**
+4. Her öbekten önce iptal bayrağına bakar.
+5. Hepsi bitince `assemble()` çalışır, sonuç Redis'e yazılır, mesaj onaylanır.
 
-**Sunucu açılırken** (`api.py` modülü yüklenirken) iki şey olur:
+> **Yazma sırası neden kritik?** Ters sırada (önce Redis, sonra R2) çökülürse
+> Redis sayfayı bitmiş sayar ama görsel ortada olmaz — devam eden worker o sayfayı
+> atlar ve **çıktı sessizce eksik kalır.** Doğru sırada en kötü ihtimalle sayfa
+> iki kez işlenir; aynı anahtarın üzerine yazıldığı için zararsızdır.
 
-- `load_dotenv()` — anahtarlar okunur.
-  > ⚠️ Bu **sadece bir kez**, başlangıçta olur. `.env`'e sonradan anahtar eklersen
-  > çalışan sunucu görmez — **yeniden başlatman gerekir.**
-- `jobs = JobStore(max_workers=2)` — iş kuyruğu kurulur. `max_workers=2`, aynı
-  anda en fazla **2 PDF** işlenir demektir (sayfa paralelliğinden ayrı bir şey).
+**Worker çökerse:** mesaj "teslim edildi ama onaylanmadı" durumunda kalır.
+Başka bir worker `devral()` ile alır ve **kaldığı sayfadan** devam eder.
+Kuyruğun liste değil Stream olmasının sebebi budur.
 
-**`POST /jobs` geldiğinde** → `create_job()`:
-
-1. **`_read_pdf(file)`** — content-type kontrol edilir, dosya okunur, `pymupdf` ile
-   açılıp açılmadığı test edilir. Bozuksa 400 döner. (Açılan doküman hemen kapatılır,
-   bu sadece bir doğrulama.)
-2. **`jobs.submit(content, dosya_adi, params)`** — `JobStore.submit` çağrılır:
-   - Bir `Job` nesnesi yaratılır (`id`, `durum="kuyrukta"`, `pdf_bytes`, parametreler).
-   - Sözlüğe eklenir, `ThreadPoolExecutor`'a atılır.
-   - **Hemen döner.** İstek burada biter, PDF henüz işlenmemiştir.
-3. Kullanıcıya `{"is_id": "...", "durum": "kuyrukta"}` döner.
-
-**Arka planda** `JobStore._run(job)` çalışır:
-
-1. `durum = "isleniyor"`, başlama zamanı kaydedilir.
-2. `pymupdf.open(stream=job.pdf_bytes)` — PDF bellekten açılır.
-3. `parse_pages_spec(...)` ile `sayfa_toplam` hesaplanır (ilerleme göstermek için).
-4. **`parse_pdf(..., progress=on_page)`** çağrılır. `on_page` her sayfa bitince
-   `sayfa_islenen`'i bir artırır — durum sorgusunda ilerleme bu sayede görünür.
-5. Bitince `durum = "tamamlandi"`, sonuç `job.sonuc`'a yazılır.
-6. Hata olursa `durum = "hata"`, mesaj `job.hata`'ya yazılır — **sunucu çökmez.**
-7. Her durumda `job.pdf_bytes = b""` yapılır (işlenen PDF'i bellekte tutmamak için).
-
-**`GET /jobs/{id}`** → `job.ozet()`: durum, kaç sayfa işlendi, süre, hata.
-
-**`GET /jobs/{id}/sonuc`** → iş bitmediyse 409, hatalıysa 502, bittiyse
-`_encode_images()` sonucu döner — bu fonksiyon PNG bytes'ları base64'e çevirir
-(JSON'a bytes konulamaz). Kaynak sözlüğü **değiştirmez**, kopya üretir; böylece
-aynı iş birden fazla kez sorgulanabilir.
+**İptal kooperatiftir:** devam eden bir LLM çağrısı dışarıdan temiz şekilde
+durdurulamaz, o yüzden bayrak **öbek sınırında** kontrol edilir. İptal anlık
+değildir — o an işlenen öbek biter, sonrası durur.
 
 ---
 
-### 3.3 — Motor: `pipeline.parse_pdf()`
+### 3.2 — Neyin nerede durduğu
 
-Buradan sonrası CLI ve API için aynıdır. `parse_pdf` üç aşamadan oluşur.
+| Ne | Nerede | Ömrü |
+|---|---|---|
+| Girdi PDF'i | R2 `gecici/isler/{is_id}/` | 7 gün (yaşam döngüsü kuralı) |
+| Sayfa render'ı | **Hiçbir yerde** | Anlık — PDF'ten 0.1 sn'de bedavaya yeniden üretilir |
+| Kesilmiş soru görselleri | R2 `urun/{is_id}/gorseller/` | Kalıcı (ürünün kendisi) |
+| İş durumu + sayfa checkpoint'leri | Redis | İş bitince 24 saat TTL |
+| Sonuç JSON'u | Redis | 24 saat TTL |
+
+Redis'te **binary yok** — sadece metin ve depo anahtarları. Bu yüzden AOF dosyası
+şişmez, bellek rahat eder.
+
+---
+
+### 3.3 — Motor: `pipeline.py`
+
+`parse_pdf` üç aşamadan oluşur ve iki ayrı fonksiyona bölünmüştür:
+
+| Fonksiyon | Ne yapar | Neye ihtiyacı var |
+|---|---|---|
+| `build_page_result()` | LLM cevabı + **görselleri keser** → kendi kendine yeten sayfa sonucu | O sayfa |
+| `assemble()` | Test gruplama, cevap dağıtımı, uyarılar | **Sadece JSON** |
+| `parse_pdf()` | İkisini sırayla çalıştırır (CLI yolu) | PDF |
+
+**Bu ayrım checkpoint'in temelidir.** `build_page_result` döndükten sonra sayfanın
+render'ına bir daha ihtiyaç kalmaz — sayfa sonucu tek başına kalıcılaştırılabilir.
+`assemble` ise saf bir JSON işlemidir; PDF'e de LLM'e de ihtiyaç duymaz, bu yüzden
+kesintiden dönüldüğünde **bedavaya baştan çalıştırılabilir.**
+
+Sayfa sonucunda eksik kalan tek şey `test_id` ve `cevap` alanlarıdır; ikisi de
+sayfalar arası bilgi gerektirir ve `assemble` tarafından doldurulur.
 
 #### Hazırlık
 
@@ -318,10 +351,43 @@ demektir (hata fırlatılır), `refusal` doluysa model reddetmiştir.
 
 ---
 
-#### Aşama 2 — Montaj (SIRAYLA, LLM yok)
+#### Aşama 1c — Sayfa sonucunu tamamla: `build_page_result()`
 
-20 sayfadan 20 ayrı JSON geldi. Şimdi bunlar birleştirilir. Bu aşama **sırayla
-olmak zorundadır** çünkü test gruplama sayfa sırasına bağlıdır.
+LLM cevabı geldiği anda, **hâlâ o sayfanın render'ı elimizdeyken**, görseller
+kesilir ve soru bbox'ları hesaplanır:
+
+```
+Model dedi ki:   "gorsel_bolge_indeksleri": [0]
+         ↓
+Bölge 0'ın bbox'ı:  [320.5, 200.0, 480.2, 340.8]     ← Aşama 1a'dan, PDF'ten
+         ↓
+cropper.crop_region(render_png, bbox, zoom=2.5)
+    piksel kutusu = ((320.5-3)×2.5, (200.0-3)×2.5, (480.2+3)×2.5, (340.8+3)×2.5)
+                  = (793, 492, 1208, 859)              ← 3pt pay eklenir
+         ↓
+PIL ile kesilir → s007_soru5_g0.png (bytes, bellekte)
+```
+
+Model sadece **"Bölge 0"** dedi; koordinat ve kesme tamamen deterministik.
+Model listede olmayan bir görsel görürse `ek_gorsel_bbox` ile kendi koordinatını
+verebilir — bu daha az güvenilirdir, nadiren devreye girer.
+
+Ayrıca **sorunun sayfadaki yeri** hesaplanır: `blok_indeksleri`'nin bbox'ları
+birleştirilir (min x0, min y0, max x1, max y1) → `kaynak.bbox`. Şüphelendiğin bir
+çıktıyı orijinal PDF'te aynı yerde kontrol etmene yarar.
+
+> **Kırpma neden burada, montajda değil?** Görsel kesmenin diğer sayfalarla hiçbir
+> ilgisi yok. Montajda dursaydı hiçbir sayfanın çıktısı tüm iş bitmeden
+> tamamlanmış olmaz, **checkpoint yazılamazdı.** Buraya taşınınca sayfa sonucu
+> kendi kendine yeter hale geldi — worker onu R2'ye yazıp Redis'e kaydedebiliyor.
+
+---
+
+#### Aşama 2 — Montaj: `assemble()` (SIRAYLA, LLM yok)
+
+20 sayfadan 20 ayrı sonuç geldi. Şimdi bunlar birleştirilir. Bu aşama **sırayla
+olmak zorundadır** çünkü test gruplama sayfa sırasına bağlıdır. Buna karşılık
+**saf bir JSON işlemidir** — PDF, LLM, ağ ya da dosya sistemi gerektirmez.
 
 Her sayfa için sırayla:
 
@@ -353,27 +419,8 @@ testler[-1]["cevap_anahtari"].update({c["soru_no"]: c["cevap"].strip().upper()
 Anahtar testin başında, sonunda veya her sayfasında olabilir — hangi sayfada
 bulunursa bulunsun testin havuzuna eklenir.
 
-**(c) Görseller kesilir.** `_collect_images()` çalışır:
-
-```
-Model dedi ki:   "gorsel_bolge_indeksleri": [0]
-         ↓
-Bölge 0'ın bbox'ı:  [320.5, 200.0, 480.2, 340.8]     ← Aşama 1a'dan, PDF'ten
-         ↓
-cropper.crop_region(render_png, bbox, zoom=2.5)
-    piksel kutusu = ((320.5-3)×2.5, (200.0-3)×2.5, (480.2+3)×2.5, (340.8+3)×2.5)
-                  = (793, 492, 1208, 859)              ← 3pt pay eklenir
-         ↓
-PIL ile kesilir → s007_soru5_g0.png (bytes, bellekte)
-```
-
-Model sadece **"Bölge 0"** dedi; koordinat ve kesme tamamen deterministik.
-Model listede olmayan bir görsel görürse `ek_gorsel_bbox` ile kendi koordinatını
-verebilir — bu daha az güvenilirdir, nadiren devreye girer.
-
-**(d) Sorunun sayfadaki yeri hesaplanır.** `blok_indeksleri`'nin bbox'ları
-birleştirilir (min x0, min y0, max x1, max y1) → `kaynak.bbox`. Şüphelendiğin bir
-çıktıyı orijinal PDF'te aynı yerde kontrol etmene yarar.
+**(c) Sorulara `test_id` yazılır.** Sayfa sonucunda bu alan boştu; sayfalar arası
+bilgi gerektirdiği için ancak burada doldurulabiliyor.
 
 ---
 
@@ -411,8 +458,9 @@ Bu yüzden sayfa 7'deki bir sorunun cevabı, sayfa 11'de bulunan anahtardan gele
 {"testler": [...], "paragraflar": [...], "sorular": [...], "uyarilar": [...]}
 ```
 
-Görseller hâlâ **bellekte PNG bytes** halindedir. Diske yazma (CLI) veya base64'e
-çevirme (API) işini çağıran taraf yapar — `parse_pdf` dosya sistemine dokunmaz.
+`pipeline.py` **dosya sistemine ve ağa dokunmaz.** Görseller CLI yolunda bellekte
+PNG bytes olarak durur; worker yolunda `build_page_result` çıktısındaki bytes'ları
+worker R2'ye yazar ve yerlerine anahtarları koyar.
 
 ---
 
@@ -421,43 +469,48 @@ Görseller hâlâ **bellekte PNG bytes** halindedir. Diske yazma (CLI) veya base
 ```
 PDF
  │
- ├─ cli.main()  ────────────┐
- └─ api.create_job()        │
-      └─ JobStore._run() ───┤
-                            ▼
-                 pipeline.parse_pdf()
+ ├─ cli.main()                    (altyapısız, tek seferlik)
+ └─ worker.isi_yurut()            (kuyruktan, checkpoint'li)
                             │
     ┌───────────────────────┴────────────────────────┐
     │ AŞAMA 1a — SIRAYLA, LLM YOK                    │
     │ pdf_loader.analyze_page() her sayfa için:      │
-    │   • get_pixmap()          → render_png         │
-    │   • _extract_blocks()     → TextBlock[]        │
+    │   • get_pixmap()            → render_png       │
+    │   • _extract_blocks()       → TextBlock[]      │
     │   • _detect_image_regions() → ImageRegion[]    │
     └───────────────────────┬────────────────────────┘
                             ▼
     ┌────────────────────────────────────────────────┐
-    │ AŞAMA 1b — PARALEL (max_workers=5), LLM VAR    │
-    │ isle() her sayfa için:                         │
+    │ AŞAMA 1b — PARALEL (5 sayfa), LLM VAR          │
     │   • segment_page_openai()  ← TEK LLM ÇAĞRISI   │
     │       girdi:  resim + blok listesi + bölgeler  │
     │       çıktı:  şema garantili JSON              │
     └───────────────────────┬────────────────────────┘
                             ▼
     ┌────────────────────────────────────────────────┐
-    │ AŞAMA 2 — SIRAYLA, LLM YOK                     │
-    │   • test gruplama (soru no önceliği)           │
-    │   • cevap anahtarı toplama                     │
+    │ AŞAMA 1c — build_page_result()  (hâlâ paralel) │
     │   • _collect_images() → cropper.crop_region()  │
     │   • kaynak.bbox hesaplama                      │
-    │   • cevap doldurma + uyarı üretme              │
+    │   → SAYFA SONUCU: kendi kendine yeter          │
+    │                                                │
+    │   worker yolunda ayrıca:                       │
+    │     görseller R2'ye  →  SONRA Redis'e checkpoint│
+    └───────────────────────┬────────────────────────┘
+                            ▼
+    ┌────────────────────────────────────────────────┐
+    │ AŞAMA 2 — assemble()  SIRAYLA, LLM YOK         │
+    │   • test gruplama (soru no önceliği)           │
+    │   • cevap anahtarı toplama + dağıtma           │
+    │   • uyarı üretme                               │
+    │   SAF JSON — PDF gerektirmez, tekrar edilebilir│
     └───────────────────────┬────────────────────────┘
                             ▼
               {testler, paragraflar, sorular, uyarilar}
                             │
               ┌─────────────┴─────────────┐
               ▼                           ▼
-     cli: diske yaz              api: base64'e çevir
-     sorular.json                _encode_images()
+     cli: diske yaz              worker: Redis'e yaz
+     sorular.json                (görseller R2'de, yol olarak)
      gorseller/*.png
 ```
 
@@ -487,15 +540,37 @@ OCR katmanı yok, çapraz kontrolü de yok. Sistemdeki en riskli alan burasıdı
 
 ```powershell
 py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
 copy .env.example .env
 ```
 
-`.env` içine en az `OPENAI_API_KEY` gir. İsteğe bağlı: `ANTHROPIC_API_KEY`
-(Claude backend).
+`.env` içine doldurulacaklar:
+
+| Değişken | Ne için | Zorunlu mu |
+|---|---|---|
+| `OPENAI_API_KEY` | Varsayılan LLM backend'i | **Evet** |
+| `ANTHROPIC_API_KEY` | `--backend claude` için | Hayır |
+| `R2_*` (5 adet) | Nesne deposu — kuyruk yolu için | Kuyruk kullanacaksan **evet** |
+| `REDIS_URL` | Kuyruk (varsayılan `redis://localhost:6379/0`) | Kuyruk kullanacaksan **evet** |
+| `GRPC_PORT` | gRPC portu (varsayılan 50051) | Hayır |
+
+**Altyapı** (yalnızca kuyruk yolu için — CLI'ın ihtiyacı yok):
+
+```powershell
+docker compose up -d                                    # Redis, AOF açık
+.\.venv\Scripts\python.exe scripts\r2_lifecycle.py      # geçici PDF temizliği (bir kez)
+```
 
 > ⚠️ Bütün komutlarda **`.\.venv\Scripts\python.exe`** kullan — sistem
 > Python'u değil.
+
+**Testler** (LLM'e gitmez, ücretsiz):
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest tests -q
+```
+
+Redis, R2 ya da `sample/ayt.pdf` yoksa ilgili testler atlanır, hata vermez.
 
 ---
 
@@ -525,34 +600,64 @@ Elinde PDF yoksa sahte bir test PDF'i üretmek için:
 
 ---
 
-## 7. HTTP API
+## 7. Kuyruk yolu (gRPC + worker)
+
+İki süreci ayrı terminallerde başlat:
 
 ```powershell
-.\.venv\Scripts\python.exe -m uvicorn qparser.api:app --port 8000
+.\.venv\Scripts\python.exe -m qparser.grpc_server     # 50051, işi kuyruğa koyar
+.\.venv\Scripts\python.exe -m qparser.worker          # işi asıl yapan
 ```
 
-```bash
-curl -X POST "http://localhost:8000/jobs?pages=1-10" -F "file=@sinav.pdf"
-# -> {"is_id": "abc123...", "durum": "kuyrukta", "takip": "/jobs/abc123..."}
+Worker'ı istediğin kadar çoğaltabilirsin; aynı kuyruktan beslenirler.
 
-curl http://localhost:8000/jobs/abc123...          # durum + ilerleme
-curl http://localhost:8000/jobs/abc123.../sonuc    # bitince JSON sonuç
-curl http://localhost:8000/jobs                    # tüm işler
+### Geliştirme aracı (`qparser.kuyruk`)
+
+PDF'i R2'ye yükleyip işi kuyruğa atmanın en kısa yolu:
+
+```powershell
+.\.venv\Scripts\python.exe -m qparser.kuyruk gonder sample\ayt.pdf --pages 11-14
+.\.venv\Scripts\python.exe -m qparser.kuyruk bekle  <is_id>      # canlı ilerleme
+.\.venv\Scripts\python.exe -m qparser.kuyruk sonuc  <is_id> -o cikti
+.\.venv\Scripts\python.exe -m qparser.kuyruk isler
+.\.venv\Scripts\python.exe -m qparser.kuyruk iptal  <is_id>
 ```
 
-`POST /jobs` parametreleri: `pages`, `backend` (openai|claude), `model`.
-Sonuç ucunda `gorsel_base64=false` verirsen base64 gömülmez,
-yanıt küçülür. İnteraktif dokümantasyon: `http://localhost:8000/docs`.
+`sonuc` komutu görselleri R2'den indirip `cikti/gorseller/` altına yazar ve
+JSON'daki yolları dosya adlarına çevirir — CLI çıktısıyla aynı biçim.
 
-Tarayıcıdan denemek için proje kökündeki `test.html`'i aç (MathJax ile LaTeX
-render eder, görselleri gösterir, ham JSON'u açılır panelde verir).
+### gRPC arayüzü
+
+Sözleşme: `proto/qparser/pb/service.proto`. Sunucu **yansıma** (reflection)
+açıktır — Postman/grpcurl `.proto` dosyası olmadan servisi keşfeder.
+
+| RPC | Ne yapar |
+|---|---|
+| `UploadPdf` | Client-streaming: ilk mesaj metadata, sonrakiler bayt parçaları → `pdf_key` |
+| `SubmitJob` | `pdf_key` + parametreler → `is_id`. **İşi işlemez**, kuyruğa koyar |
+| `GetStatus` | Durum + `sayfa_islenen/sayfa_toplam` + yüzde |
+| `GetResult` | Sonuç. İş bitmediyse `FAILED_PRECONDITION`, hatalıysa `ABORTED` |
+| `CancelJob` | İptal bayrağını basar (kooperatif — anlık değil) |
+| `ListJobs` | Kayıtlı işler, yenisi önce |
+
+Üretimde ana servis PDF'i doğrudan R2'ye yükler ve `SubmitJob`'a yalnızca
+`pdf_key` geçer; `UploadPdf` deposu olmayan istemciler içindir.
+
+> **Görsel baytları yanıtta taşınmaz.** `Gorsel` mesajı yalnızca `ad`, `key`,
+> `url`, `boyut_bayt` içerir; dosyalar R2'de durur.
+
+### Çıktıyı gözle inceleme
+
+Proje kökündeki `test.html`'i tarayıcıda aç (sunucu gerekmez), **çıktı klasörü**
+olarak `cikti`'yı seç. MathJax ile LaTeX'i dizgiler, kesilmiş görselleri gösterir,
+ham JSON'u açılır panelde verir. LaTeX kalitesini kontrol etmenin tek yolu budur.
 
 ---
 
 ## 8. Çıktı şeması
 
-CLI `cikti/sorular.json` + `cikti/gorseller/*.png` üretir. API aynı yapıyı JSON
-olarak döner.
+CLI ve `kuyruk sonuc` komutu `cikti/sorular.json` + `cikti/gorseller/*.png`
+üretir. gRPC aynı yapıyı tipli mesaj olarak döner (görseller depo anahtarı).
 
 - **`testler`** — `id`, `test_no`, `test_adi`, `konu`, `unite`, `sayfalar`,
   `cevap_anahtari`
@@ -577,11 +682,13 @@ olarak döner.
 
 | Ayar | Yer | Varsayılan | Etkisi |
 |---|---|---|---|
-| `model` | CLI `--model` / API param | `gpt-5-mini` | `gpt-5` daha kaliteli/pahalı, `gpt-5-nano` daha ucuz |
+| `model` | CLI `--model` / `SubmitJob` | `gpt-5-mini` | `gpt-5` daha kaliteli/pahalı, `gpt-5-nano` daha ucuz |
 | `REASONING_EFFORT` | `segmenter_openai.py` | `low` | Muhakeme derinliği. `low` hızlı |
-| `max_workers` | `pipeline.parse_pdf` | `5` | Kaç sayfa paralel. **Rate limit izin verdiğince artır** |
-| `max_workers` | `api.JobStore` | `2` | Aynı anda kaç **PDF** işlensin |
-| `zoom` | CLI `--zoom` | `2.5` (~180 DPI) | Render çözünürlüğü. Düşürmek küçük yazıyı bozar |
+| `OBEK` | `worker.py` | `5` | Bir öbekte kaç sayfa — hem paralellik hem bellek sınırı |
+| `max_workers` | `pipeline.parse_pdf` | `5` | CLI yolunda kaç sayfa paralel |
+| Worker sayısı | Kaç süreç başlattığın | 1 | Gerçek eşzamanlılık = worker × `OBEK`. **Rate limit'e dikkat** |
+| `zoom` | CLI `--zoom` / `SubmitJob` | `2.5` (~180 DPI) | Render çözünürlüğü. Düşürmek küçük yazıyı bozar |
+| `BITEN_IS_TTL` | `jobstore.py` | 24 saat | Biten işin Redis'te kalma süresi |
 | `CLUSTER_GAP` | `pdf_loader.py` | `8.0` pt | Görsel kümeleme mesafesi. Şekiller parçalanıyorsa artır |
 | `MIN_REGION_SIZE` | `pdf_loader.py` | `18.0` pt | Bundan küçük bölgeler elenir |
 
@@ -601,14 +708,23 @@ yazmasında** geçer. Yazma işi seri, okuma paralel — model 4000 token'lık g
   otomatik **birleştirilmez**.
 - **Toplu cevap anahtarı sayfaları** (kitabın sonunda tüm testlerin anahtarı)
   henüz teste bağlanmıyor.
-- **Kuyruk bellek içi** — sunucu yeniden başlarsa işler kaybolur, checkpoint yok.
+- **Kalıcı veritabanı yok** — sonuç Redis'te 24 saat durur, sonra düşer.
+  Planlanan: iş bitince MSSQL'e yazmak. Şema tasarımı (JSON kolonu mu, normalize
+  tablolar mı) henüz yapılmadı.
 - **LaTeX'in çapraz kontrolü yok** — diğer alanların var.
+- **Kimlik doğrulama yok** — gRPC servisi şifresiz ve TLS'siz. Yerel geliştirme
+  içindir; dışarı açılacaksa TLS + token gerekir.
+- **Başarısız iş yeniden denenmiyor** — hata durumu kaydedilir, iş onaylanır.
+  Yeniden deneme istenirse elle gönderilmeli.
 
-**Ölçekte patlayacak yerler (1000 sayfalık PDF için):**
-- `parse_pdf` **bütün sayfaları başta render edip bellekte tutar**
-  (`page_datas = [...]`). 1000 sayfa ≈ 1 GB RAM. Öbekli işleme gerekiyor.
-- Checkpoint olmadığı için 900. sayfada çökme = tüm işin parası boşa.
-- `max_workers=5` temkinli bir varsayılan; rate limit tavanına kadar artırılabilir.
+**Ölçek notları (1000 sayfalık PDF için):**
+- Worker öbek öbek çalıştığı için **bellek sabittir** — sayfa sayısıyla büyümez.
+- Checkpoint sayfa bazındadır: 900. sayfada çökme = 900 sayfanın parası **korunur**,
+  yeni worker 901'den devam eder.
+- CLI yolu (`parse_pdf`) hâlâ bütün sayfaları başta render edip bellekte tutar.
+  Büyük PDF'ler için kuyruk yolunu kullan.
+- Gerçek eşzamanlılık = worker sayısı × `OBEK`. 3 worker = 15 paralel LLM çağrısı;
+  rate limit'i bilinçli seç.
 
 **Açık kararlar (henüz test edilmedi):**
 - **LaTeX'e ikinci bir kaynak gerekir mi?** Mathpix bir süre "referans girdi"

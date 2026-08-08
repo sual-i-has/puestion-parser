@@ -1,4 +1,4 @@
-"""Ortak pipeline cekirdegi: CLI ve HTTP API bunun uzerine kurulur.
+"""Ayristirma cekirdegi: CLI ve worker bunun uzerine kurulur.
 
 Akis uc parcaya ayrilir:
 
