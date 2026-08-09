@@ -43,7 +43,8 @@ GRUP = "worker"
 # gectikten sonra buradaki kopya yalnizca hizli yol icindir
 BITEN_IS_TTL = 24 * 3600
 
-DURUMLAR = ("kuyrukta", "isleniyor", "tamamlandi", "hata", "iptal")
+DURUMLAR = ("kuyrukta", "isleniyor", "yeniden_denenecek",
+            "tamamlandi", "hata", "iptal")
 
 # Worker'in kuyrukta bekleme suresi ve soket zaman asimi.
 #
@@ -52,6 +53,23 @@ DURUMLAR = ("kuyrukta", "isleniyor", "tamamlandi", "hata", "iptal")
 # kucukse istemci sunucunun cevabini beklemeden TimeoutError firlatir.
 VARSAYILAN_BLOK_MS = 5000
 SOKET_ZAMAN_ASIMI = VARSAYILAN_BLOK_MS / 1000 + 5
+
+# --- olu worker tespiti ----------------------------------------------------
+#
+# Bir mesaj "bosta" kaldigi surece bakilarak sahibinin oldugune karar verilir.
+# Isin NE KADAR SURDUGU olcut DEGILDIR: calisan worker dokun() ile duzenli
+# olarak sayaci sifirlar, dolayisiyla 3 saatlik bir is de sahipli sayilir.
+#
+# Kalp atisi olmadan bu esik ne secilirse secilsin yanlistir — esikten uzun
+# suren her is "olmus" sanilip BASKA bir worker'a devredilir, ayni sayfalar
+# ikinci kez LLM'e gider ve fatura ikiye katlanir. Cikti bozulmaz (anahtarlar
+# deterministik) ama para yanar.
+KALP_ATISI_ARALIK = 15           # saniye — worker bu sikligda dokunur
+OLU_WORKER_ESIGI_MS = 90_000     # 6 x atis: pesipese kacan birkac atis affedilir
+
+# Stream sonsuza kadar buyumesin: onaylanan mesajlar da girdi olarak kalir.
+# Yaklasik trim (~) Redis'in dugum sinirinda kesmesine izin verir, ucuzdur.
+STREAM_MAKS = 50_000
 
 
 class JobStore:
@@ -110,7 +128,8 @@ class JobStore:
         })
         # once is kaydi, SONRA kuyruga at: ters sirada worker isi kaydi
         # olusmadan alabilir
-        self.r.xadd(self.stream, {"is_id": is_id})
+        self.r.xadd(self.stream, {"is_id": is_id},
+                    maxlen=STREAM_MAKS, approximate=True)
         return is_id
 
     def durum(self, is_id: str) -> Optional[dict]:
@@ -130,10 +149,23 @@ class JobStore:
             "yuzde": round(100 * islenen / toplam, 1) if toplam else None,
             "iptal_istendi": h.get("iptal_istendi") == "1",
             "hata": h.get("hata") or None,
+            "deneme": int(h.get("deneme", 0) or 0),
+            "tuketici": h.get("tuketici") or None,
             "olusturma": float(h["olusturma"]),
             "baslama": float(h["baslama"]) if h.get("baslama") else None,
             "bitis": float(h["bitis"]) if h.get("bitis") else None,
         }
+
+    def sahiplen(self, is_id: str, tuketici: Optional[str]) -> None:
+        """Isi hangi worker'in aldigini kaydeder.
+
+        Worker isi ELINE ALIR ALMAZ cagrilmali — PDF indirmeden, LLM'e
+        gitmeden once. Sonraya birakilirsa indirme takilan ya da patlayan bir
+        iste sahip hic yazilmaz ve "bu is kimde" sorusu tam da en cok
+        gerektigi anda cevapsiz kalir.
+        """
+        if tuketici:
+            self.r.hset(self._is(is_id), "tuketici", tuketici)
 
     def basladi(self, is_id: str, sayfa_toplam: int) -> None:
         self.r.hset(self._is(is_id), mapping={
@@ -150,9 +182,23 @@ class JobStore:
         self._ttl_uygula(is_id)
 
     def hata_verdi(self, is_id: str, mesaj: str) -> None:
+        """Is KALICI olarak basarisiz. Bitis yazilir, TTL baslar."""
         self.r.hset(self._is(is_id), mapping={
             "durum": "hata", "hata": mesaj[:2000], "bitis": time.time()})
         self._ttl_uygula(is_id)
+
+    def yeniden_denenecek(self, is_id: str, mesaj: str, deneme: int) -> None:
+        """Is gecici bir sebeple yarida kaldi; yeniden denenecek.
+
+        hata_verdi'den farki: bitis YAZILMAZ ve TTL BASLAMAZ — is hala canli.
+        Sayfa checkpoint'leri yerinde durur, sonraki denemede o sayfalar
+        tekrar LLM'e gitmez.
+        """
+        self.r.hset(self._is(is_id), mapping={
+            "durum": "yeniden_denenecek",
+            "hata": mesaj[:2000],
+            "deneme": deneme,
+        })
 
     def sonuc(self, is_id: str) -> Optional[dict]:
         ham = self.r.get(self._sonuc(is_id))
@@ -231,12 +277,46 @@ class JobStore:
         return mesaj_id, alanlar["is_id"]
 
     def onayla(self, mesaj_id: str) -> None:
+        """Mesaji kuyruktan KALICI olarak dusurur.
+
+        Onaylanan mesaj bir daha ne is_al ne de devral tarafindan bulunur.
+        Bu yuzden yeniden denenecek bir iste CAGRILMAMALIDIR: onaylanirsa
+        kaydedilmis sayfa checkpoint'lerine geri donecek kimse kalmaz.
+        """
         self.r.xack(self.stream, GRUP, mesaj_id)
 
-    def devral(self, tuketici: str, bosta_ms: int = 60_000) -> list[tuple[str, str]]:
+    def deneme_sayisi(self, mesaj_id: str) -> int:
+        """Mesajin kacinci teslim edilisi oldugu (0 = artik beklemede degil).
+
+        Redis'in kendi teslim sayaci kullanilir; dokun() justid ile calistigi
+        icin kalp atislari bu sayaci SISIRMEZ — yalnizca gercek teslim ve
+        devralmalar artirir. Yeniden deneme ust siniri buna bakar.
+        """
+        kayitlar = self.r.xpending_range(self.stream, GRUP,
+                                         min=mesaj_id, max=mesaj_id, count=1)
+        return int(kayitlar[0]["times_delivered"]) if kayitlar else 0
+
+    def dokun(self, mesaj_id: str, tuketici: str) -> bool:
+        """Kalp atisi: "bu isi hala ben isliyorum, olmedim".
+
+        Mesajin bosta sayacini sifirlar. Worker bunu KALP_ATISI_ARALIK'tan
+        kisa araliklarla cagirmalidir; cagirmazsa devral() isi baska bir
+        worker'a verir ve is ikinci kez islenir.
+
+        Mesaj artik beklemiyorsa (onaylanmis ya da baskasi devralmis) False
+        doner — cagiran bunu "isi kaybettim" isareti olarak kullanabilir.
+        """
+        alinan = self.r.xclaim(self.stream, GRUP, tuketici, min_idle_time=0,
+                               message_ids=[mesaj_id], justid=True)
+        return bool(alinan)
+
+    def devral(self, tuketici: str,
+               bosta_ms: int = OLU_WORKER_ESIGI_MS) -> list[tuple[str, str]]:
         """Olmus worker'larda kalmis isleri devralir.
 
-        bosta_ms'den uzun suredir onaylanmamis mesajlar bu tuketiciye gecer.
+        bosta_ms'den uzun suredir DOKUNULMAMIS mesajlar bu tuketiciye gecer.
+        Calisan worker duzenli dokun() cagirdigi icin uzun suren isler burada
+        yakalanmaz — yalnizca gercekten olmus worker'lar yakalanir.
         """
         _, mesajlar, _ = self.r.xautoclaim(
             self.stream, GRUP, tuketici, min_idle_time=bosta_ms, count=10)
@@ -245,6 +325,45 @@ class JobStore:
     def bekleyen_sayisi(self) -> int:
         """Alinmis ama onaylanmamis mesaj sayisi (islenmekte olan isler)."""
         return self.r.xpending(self.stream, GRUP)["pending"]
+
+    def kuyruk_derinligi(self) -> int:
+        """Henuz HICBIR worker'a teslim edilmemis is sayisi.
+
+        Otomatik olceklemenin girdisi budur: islenmekte olanlar (pending)
+        sayilmaz, cunku onlarin zaten bir sahibi vardir. Sifirdan buyukse
+        kuyrukta bekleyen ama kimsenin bakmadigi is var demektir.
+        """
+        for g in self.r.xinfo_groups(self.stream):
+            if g["name"] != GRUP:
+                continue
+            lag = g.get("lag")
+            if lag is not None:
+                return int(lag)
+            # lag hesaplanamiyorsa (stream kirpilmis olabilir) ust sinir ver:
+            # fazla tahmin en fazla gereksiz worker acar, is bekletmez
+            return max(0, self.r.xlen(self.stream) - g.get("pending", 0))
+        return 0
+
+    # --- toplu durdurma (denetci -> worker'lar) ----------------------------
+
+    def _dur_anahtari(self) -> str:
+        return f"{self.prefix}:dur"
+
+    def dur_iste(self) -> None:
+        """Tum worker'lara "elindeki isi bitir ve cik" der.
+
+        Sinyal yerine Redis kullaniliyor: Windows'ta alt surece SIGTERM
+        gonderilemez (terminate() sert oldurur, is yarida kalir). Bayrak
+        worker dongusunun basinda okunur, yani cikis her zaman is sinirindadir.
+        """
+        self.r.set(self._dur_anahtari(), 1)
+
+    def dur_mu(self) -> bool:
+        return self.r.get(self._dur_anahtari()) == "1"
+
+    def dur_temizle(self) -> None:
+        """Denetci acilisinda cagrilir; eski bayrak yeni worker'lari oldurmesin."""
+        self.r.delete(self._dur_anahtari())
 
     def isleri_listele(self, limit: int = 50) -> list[dict]:
         """Kayitli isleri (yenisi once) dondurur. SCAN kullanir — gelistirme

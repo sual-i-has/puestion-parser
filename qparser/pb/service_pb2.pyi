@@ -51,7 +51,7 @@ class JobRef(_message.Message):
     def __init__(self, is_id: _Optional[str] = ...) -> None: ...
 
 class JobStatus(_message.Message):
-    __slots__ = ("is_id", "durum", "dosya_adi", "pdf_key", "sayfa_toplam", "sayfa_islenen", "yuzde", "iptal_istendi", "hata", "olusturma", "baslama", "bitis")
+    __slots__ = ("is_id", "durum", "dosya_adi", "pdf_key", "sayfa_toplam", "sayfa_islenen", "yuzde", "iptal_istendi", "hata", "olusturma", "baslama", "bitis", "deneme", "tuketici")
     IS_ID_FIELD_NUMBER: _ClassVar[int]
     DURUM_FIELD_NUMBER: _ClassVar[int]
     DOSYA_ADI_FIELD_NUMBER: _ClassVar[int]
@@ -64,6 +64,8 @@ class JobStatus(_message.Message):
     OLUSTURMA_FIELD_NUMBER: _ClassVar[int]
     BASLAMA_FIELD_NUMBER: _ClassVar[int]
     BITIS_FIELD_NUMBER: _ClassVar[int]
+    DENEME_FIELD_NUMBER: _ClassVar[int]
+    TUKETICI_FIELD_NUMBER: _ClassVar[int]
     is_id: str
     durum: str
     dosya_adi: str
@@ -76,7 +78,9 @@ class JobStatus(_message.Message):
     olusturma: float
     baslama: float
     bitis: float
-    def __init__(self, is_id: _Optional[str] = ..., durum: _Optional[str] = ..., dosya_adi: _Optional[str] = ..., pdf_key: _Optional[str] = ..., sayfa_toplam: _Optional[int] = ..., sayfa_islenen: _Optional[int] = ..., yuzde: _Optional[float] = ..., iptal_istendi: _Optional[bool] = ..., hata: _Optional[str] = ..., olusturma: _Optional[float] = ..., baslama: _Optional[float] = ..., bitis: _Optional[float] = ...) -> None: ...
+    deneme: int
+    tuketici: str
+    def __init__(self, is_id: _Optional[str] = ..., durum: _Optional[str] = ..., dosya_adi: _Optional[str] = ..., pdf_key: _Optional[str] = ..., sayfa_toplam: _Optional[int] = ..., sayfa_islenen: _Optional[int] = ..., yuzde: _Optional[float] = ..., iptal_istendi: _Optional[bool] = ..., hata: _Optional[str] = ..., olusturma: _Optional[float] = ..., baslama: _Optional[float] = ..., bitis: _Optional[float] = ..., deneme: _Optional[int] = ..., tuketici: _Optional[str] = ...) -> None: ...
 
 class ListJobsRequest(_message.Message):
     __slots__ = ("limit",)

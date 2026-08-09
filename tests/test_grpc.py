@@ -104,6 +104,15 @@ def test_durum_ilerlemeyi_gosterir(stub, store, pdf_key):
     assert (d.sayfa_islenen, d.sayfa_toplam, d.yuzde) == (1, 4, 25.0)
 
 
+def test_durum_isi_isleyen_workeri_soyler(stub, store, pdf_key):
+    """Gunluge bakmadan "bu isi kim isliyor" cevaplanabilmeli."""
+    is_id = stub.SubmitJob(pb.SubmitJobRequest(pdf_key=pdf_key)).is_id
+    assert stub.GetStatus(pb.JobRef(is_id=is_id)).tuketici == ""
+
+    store.sahiplen(is_id, "taban-1")
+    assert stub.GetStatus(pb.JobRef(is_id=is_id)).tuketici == "taban-1"
+
+
 def test_olmayan_is_not_found(stub):
     with pytest.raises(grpc.RpcError) as e:
         stub.GetStatus(pb.JobRef(is_id="yok"))

@@ -24,7 +24,7 @@ _sym_db = _symbol_database.Default()
 
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x18qparser/pb/service.proto\x12\nqparser.v1\"^\n\x10UploadPdfRequest\x12.\n\x08metadata\x18\x01 \x01(\x0b\x32\x1a.qparser.v1.UploadMetadataH\x00\x12\x0f\n\x05\x63hunk\x18\x02 \x01(\x0cH\x00\x42\t\n\x07payload\"#\n\x0eUploadMetadata\x12\x11\n\tdosya_adi\x18\x01 \x01(\t\"8\n\x11UploadPdfResponse\x12\x0f\n\x07pdf_key\x18\x01 \x01(\t\x12\x12\n\nboyut_bayt\x18\x02 \x01(\x03\"s\n\x10SubmitJobRequest\x12\x0f\n\x07pdf_key\x18\x01 \x01(\t\x12\x11\n\tdosya_adi\x18\x02 \x01(\t\x12\r\n\x05pages\x18\x03 \x01(\t\x12\x0f\n\x07\x62\x61\x63kend\x18\x04 \x01(\t\x12\r\n\x05model\x18\x05 \x01(\t\x12\x0c\n\x04zoom\x18\x06 \x01(\x01\"\x17\n\x06JobRef\x12\r\n\x05is_id\x18\x01 \x01(\t\"\xe1\x01\n\tJobStatus\x12\r\n\x05is_id\x18\x01 \x01(\t\x12\r\n\x05\x64urum\x18\x02 \x01(\t\x12\x11\n\tdosya_adi\x18\x03 \x01(\t\x12\x0f\n\x07pdf_key\x18\x04 \x01(\t\x12\x14\n\x0csayfa_toplam\x18\x05 \x01(\x05\x12\x15\n\rsayfa_islenen\x18\x06 \x01(\x05\x12\r\n\x05yuzde\x18\x07 \x01(\x01\x12\x15\n\riptal_istendi\x18\x08 \x01(\x08\x12\x0c\n\x04hata\x18\t \x01(\t\x12\x11\n\tolusturma\x18\n \x01(\x01\x12\x0f\n\x07\x62\x61slama\x18\x0b \x01(\x01\x12\r\n\x05\x62itis\x18\x0c \x01(\x01\" \n\x0fListJobsRequest\x12\r\n\x05limit\x18\x01 \x01(\x05\"8\n\x10ListJobsResponse\x12$\n\x05isler\x18\x01 \x03(\x0b\x32\x15.qparser.v1.JobStatus\"\x9d\x01\n\tJobResult\x12\r\n\x05is_id\x18\x01 \x01(\t\x12!\n\x07testler\x18\x02 \x03(\x0b\x32\x10.qparser.v1.Test\x12)\n\x0bparagraflar\x18\x03 \x03(\x0b\x32\x14.qparser.v1.Paragraf\x12!\n\x07sorular\x18\x04 \x03(\x0b\x32\x10.qparser.v1.Soru\x12\x10\n\x08uyarilar\x18\x05 \x03(\t\"\xd7\x01\n\x04Test\x12\n\n\x02id\x18\x01 \x01(\t\x12\x0f\n\x07test_no\x18\x02 \x01(\x05\x12\x10\n\x08test_adi\x18\x03 \x01(\t\x12\x0c\n\x04konu\x18\x04 \x01(\t\x12\r\n\x05unite\x18\x05 \x01(\t\x12\x10\n\x08sayfalar\x18\x06 \x03(\x05\x12;\n\x0e\x63\x65vap_anahtari\x18\x07 \x03(\x0b\x32#.qparser.v1.Test.CevapAnahtariEntry\x1a\x34\n\x12\x43\x65vapAnahtariEntry\x12\x0b\n\x03key\x18\x01 \x01(\x05\x12\r\n\x05value\x18\x02 \x01(\t:\x02\x38\x01\"4\n\x08Paragraf\x12\n\n\x02id\x18\x01 \x01(\t\x12\r\n\x05metin\x18\x02 \x01(\t\x12\r\n\x05sayfa\x18\x03 \x01(\x05\"\xeb\x01\n\x04Soru\x12\x0f\n\x07soru_no\x18\x01 \x01(\x05\x12\x0f\n\x07test_id\x18\x02 \x01(\t\x12\r\n\x05metin\x18\x03 \x01(\t\x12\'\n\nsecenekler\x18\x04 \x03(\x0b\x32\x13.qparser.v1.Secenek\x12%\n\tgorseller\x18\x05 \x03(\x0b\x32\x12.qparser.v1.Gorsel\x12\r\n\x05\x63\x65vap\x18\x06 \x01(\t\x12\x19\n\x11ortak_paragraf_id\x18\x07 \x01(\t\x12\x14\n\x0c\x64\x65rs_tahmini\x18\x08 \x01(\t\x12\"\n\x06kaynak\x18\t \x01(\x0b\x32\x12.qparser.v1.Kaynak\"M\n\x07Secenek\x12\x0c\n\x04harf\x18\x01 \x01(\t\x12\r\n\x05metin\x18\x02 \x01(\t\x12%\n\tgorseller\x18\x03 \x03(\x0b\x32\x12.qparser.v1.Gorsel\"B\n\x06Gorsel\x12\n\n\x02\x61\x64\x18\x01 \x01(\t\x12\x0b\n\x03key\x18\x02 \x01(\t\x12\x0b\n\x03url\x18\x03 \x01(\t\x12\x12\n\nboyut_bayt\x18\x04 \x01(\x03\"H\n\x06Kaynak\x12\x0b\n\x03pdf\x18\x01 \x01(\t\x12\r\n\x05sayfa\x18\x02 \x01(\x05\x12\x0c\n\x04\x62\x62ox\x18\x03 \x03(\x01\x12\x14\n\x0c\x64\x65vam_ediyor\x18\x04 \x01(\x08\x32\x86\x03\n\x07QParser\x12J\n\tUploadPdf\x12\x1c.qparser.v1.UploadPdfRequest\x1a\x1d.qparser.v1.UploadPdfResponse(\x01\x12@\n\tSubmitJob\x12\x1c.qparser.v1.SubmitJobRequest\x1a\x15.qparser.v1.JobStatus\x12\x36\n\tGetStatus\x12\x12.qparser.v1.JobRef\x1a\x15.qparser.v1.JobStatus\x12\x36\n\tGetResult\x12\x12.qparser.v1.JobRef\x1a\x15.qparser.v1.JobResult\x12\x36\n\tCancelJob\x12\x12.qparser.v1.JobRef\x1a\x15.qparser.v1.JobStatus\x12\x45\n\x08ListJobs\x12\x1b.qparser.v1.ListJobsRequest\x1a\x1c.qparser.v1.ListJobsResponseb\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x18qparser/pb/service.proto\x12\nqparser.v1\"^\n\x10UploadPdfRequest\x12.\n\x08metadata\x18\x01 \x01(\x0b\x32\x1a.qparser.v1.UploadMetadataH\x00\x12\x0f\n\x05\x63hunk\x18\x02 \x01(\x0cH\x00\x42\t\n\x07payload\"#\n\x0eUploadMetadata\x12\x11\n\tdosya_adi\x18\x01 \x01(\t\"8\n\x11UploadPdfResponse\x12\x0f\n\x07pdf_key\x18\x01 \x01(\t\x12\x12\n\nboyut_bayt\x18\x02 \x01(\x03\"s\n\x10SubmitJobRequest\x12\x0f\n\x07pdf_key\x18\x01 \x01(\t\x12\x11\n\tdosya_adi\x18\x02 \x01(\t\x12\r\n\x05pages\x18\x03 \x01(\t\x12\x0f\n\x07\x62\x61\x63kend\x18\x04 \x01(\t\x12\r\n\x05model\x18\x05 \x01(\t\x12\x0c\n\x04zoom\x18\x06 \x01(\x01\"\x17\n\x06JobRef\x12\r\n\x05is_id\x18\x01 \x01(\t\"\x83\x02\n\tJobStatus\x12\r\n\x05is_id\x18\x01 \x01(\t\x12\r\n\x05\x64urum\x18\x02 \x01(\t\x12\x11\n\tdosya_adi\x18\x03 \x01(\t\x12\x0f\n\x07pdf_key\x18\x04 \x01(\t\x12\x14\n\x0csayfa_toplam\x18\x05 \x01(\x05\x12\x15\n\rsayfa_islenen\x18\x06 \x01(\x05\x12\r\n\x05yuzde\x18\x07 \x01(\x01\x12\x15\n\riptal_istendi\x18\x08 \x01(\x08\x12\x0c\n\x04hata\x18\t \x01(\t\x12\x11\n\tolusturma\x18\n \x01(\x01\x12\x0f\n\x07\x62\x61slama\x18\x0b \x01(\x01\x12\r\n\x05\x62itis\x18\x0c \x01(\x01\x12\x0e\n\x06\x64\x65neme\x18\r \x01(\x05\x12\x10\n\x08tuketici\x18\x0e \x01(\t\" \n\x0fListJobsRequest\x12\r\n\x05limit\x18\x01 \x01(\x05\"8\n\x10ListJobsResponse\x12$\n\x05isler\x18\x01 \x03(\x0b\x32\x15.qparser.v1.JobStatus\"\x9d\x01\n\tJobResult\x12\r\n\x05is_id\x18\x01 \x01(\t\x12!\n\x07testler\x18\x02 \x03(\x0b\x32\x10.qparser.v1.Test\x12)\n\x0bparagraflar\x18\x03 \x03(\x0b\x32\x14.qparser.v1.Paragraf\x12!\n\x07sorular\x18\x04 \x03(\x0b\x32\x10.qparser.v1.Soru\x12\x10\n\x08uyarilar\x18\x05 \x03(\t\"\xd7\x01\n\x04Test\x12\n\n\x02id\x18\x01 \x01(\t\x12\x0f\n\x07test_no\x18\x02 \x01(\x05\x12\x10\n\x08test_adi\x18\x03 \x01(\t\x12\x0c\n\x04konu\x18\x04 \x01(\t\x12\r\n\x05unite\x18\x05 \x01(\t\x12\x10\n\x08sayfalar\x18\x06 \x03(\x05\x12;\n\x0e\x63\x65vap_anahtari\x18\x07 \x03(\x0b\x32#.qparser.v1.Test.CevapAnahtariEntry\x1a\x34\n\x12\x43\x65vapAnahtariEntry\x12\x0b\n\x03key\x18\x01 \x01(\x05\x12\r\n\x05value\x18\x02 \x01(\t:\x02\x38\x01\"4\n\x08Paragraf\x12\n\n\x02id\x18\x01 \x01(\t\x12\r\n\x05metin\x18\x02 \x01(\t\x12\r\n\x05sayfa\x18\x03 \x01(\x05\"\xeb\x01\n\x04Soru\x12\x0f\n\x07soru_no\x18\x01 \x01(\x05\x12\x0f\n\x07test_id\x18\x02 \x01(\t\x12\r\n\x05metin\x18\x03 \x01(\t\x12\'\n\nsecenekler\x18\x04 \x03(\x0b\x32\x13.qparser.v1.Secenek\x12%\n\tgorseller\x18\x05 \x03(\x0b\x32\x12.qparser.v1.Gorsel\x12\r\n\x05\x63\x65vap\x18\x06 \x01(\t\x12\x19\n\x11ortak_paragraf_id\x18\x07 \x01(\t\x12\x14\n\x0c\x64\x65rs_tahmini\x18\x08 \x01(\t\x12\"\n\x06kaynak\x18\t \x01(\x0b\x32\x12.qparser.v1.Kaynak\"M\n\x07Secenek\x12\x0c\n\x04harf\x18\x01 \x01(\t\x12\r\n\x05metin\x18\x02 \x01(\t\x12%\n\tgorseller\x18\x03 \x03(\x0b\x32\x12.qparser.v1.Gorsel\"B\n\x06Gorsel\x12\n\n\x02\x61\x64\x18\x01 \x01(\t\x12\x0b\n\x03key\x18\x02 \x01(\t\x12\x0b\n\x03url\x18\x03 \x01(\t\x12\x12\n\nboyut_bayt\x18\x04 \x01(\x03\"H\n\x06Kaynak\x12\x0b\n\x03pdf\x18\x01 \x01(\t\x12\r\n\x05sayfa\x18\x02 \x01(\x05\x12\x0c\n\x04\x62\x62ox\x18\x03 \x03(\x01\x12\x14\n\x0c\x64\x65vam_ediyor\x18\x04 \x01(\x08\x32\x86\x03\n\x07QParser\x12J\n\tUploadPdf\x12\x1c.qparser.v1.UploadPdfRequest\x1a\x1d.qparser.v1.UploadPdfResponse(\x01\x12@\n\tSubmitJob\x12\x1c.qparser.v1.SubmitJobRequest\x1a\x15.qparser.v1.JobStatus\x12\x36\n\tGetStatus\x12\x12.qparser.v1.JobRef\x1a\x15.qparser.v1.JobStatus\x12\x36\n\tGetResult\x12\x12.qparser.v1.JobRef\x1a\x15.qparser.v1.JobResult\x12\x36\n\tCancelJob\x12\x12.qparser.v1.JobRef\x1a\x15.qparser.v1.JobStatus\x12\x45\n\x08ListJobs\x12\x1b.qparser.v1.ListJobsRequest\x1a\x1c.qparser.v1.ListJobsResponseb\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -44,27 +44,27 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['_JOBREF']._serialized_start=348
   _globals['_JOBREF']._serialized_end=371
   _globals['_JOBSTATUS']._serialized_start=374
-  _globals['_JOBSTATUS']._serialized_end=599
-  _globals['_LISTJOBSREQUEST']._serialized_start=601
-  _globals['_LISTJOBSREQUEST']._serialized_end=633
-  _globals['_LISTJOBSRESPONSE']._serialized_start=635
-  _globals['_LISTJOBSRESPONSE']._serialized_end=691
-  _globals['_JOBRESULT']._serialized_start=694
-  _globals['_JOBRESULT']._serialized_end=851
-  _globals['_TEST']._serialized_start=854
-  _globals['_TEST']._serialized_end=1069
-  _globals['_TEST_CEVAPANAHTARIENTRY']._serialized_start=1017
-  _globals['_TEST_CEVAPANAHTARIENTRY']._serialized_end=1069
-  _globals['_PARAGRAF']._serialized_start=1071
-  _globals['_PARAGRAF']._serialized_end=1123
-  _globals['_SORU']._serialized_start=1126
-  _globals['_SORU']._serialized_end=1361
-  _globals['_SECENEK']._serialized_start=1363
-  _globals['_SECENEK']._serialized_end=1440
-  _globals['_GORSEL']._serialized_start=1442
-  _globals['_GORSEL']._serialized_end=1508
-  _globals['_KAYNAK']._serialized_start=1510
-  _globals['_KAYNAK']._serialized_end=1582
-  _globals['_QPARSER']._serialized_start=1585
-  _globals['_QPARSER']._serialized_end=1975
+  _globals['_JOBSTATUS']._serialized_end=633
+  _globals['_LISTJOBSREQUEST']._serialized_start=635
+  _globals['_LISTJOBSREQUEST']._serialized_end=667
+  _globals['_LISTJOBSRESPONSE']._serialized_start=669
+  _globals['_LISTJOBSRESPONSE']._serialized_end=725
+  _globals['_JOBRESULT']._serialized_start=728
+  _globals['_JOBRESULT']._serialized_end=885
+  _globals['_TEST']._serialized_start=888
+  _globals['_TEST']._serialized_end=1103
+  _globals['_TEST_CEVAPANAHTARIENTRY']._serialized_start=1051
+  _globals['_TEST_CEVAPANAHTARIENTRY']._serialized_end=1103
+  _globals['_PARAGRAF']._serialized_start=1105
+  _globals['_PARAGRAF']._serialized_end=1157
+  _globals['_SORU']._serialized_start=1160
+  _globals['_SORU']._serialized_end=1395
+  _globals['_SECENEK']._serialized_start=1397
+  _globals['_SECENEK']._serialized_end=1474
+  _globals['_GORSEL']._serialized_start=1476
+  _globals['_GORSEL']._serialized_end=1542
+  _globals['_KAYNAK']._serialized_start=1544
+  _globals['_KAYNAK']._serialized_end=1616
+  _globals['_QPARSER']._serialized_start=1619
+  _globals['_QPARSER']._serialized_end=2009
 # @@protoc_insertion_point(module_scope)

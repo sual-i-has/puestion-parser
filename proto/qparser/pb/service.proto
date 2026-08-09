@@ -71,17 +71,29 @@ message JobRef {
 
 message JobStatus {
   string is_id = 1;
-  string durum = 2;             // kuyrukta | isleniyor | tamamlandi | hata | iptal
+
+  // kuyrukta | isleniyor | yeniden_denenecek | tamamlandi | hata | iptal
+  //
+  // yeniden_denenecek: is gecici bir sebeple (rate limit, ag) yarida kaldi.
+  // BASARISIZ DEGILDIR — kuyrukta durur, baska bir worker kaldigi sayfadan
+  // devam eder. Islenmis sayfalar korunur.
+  string durum = 2;
+
   string dosya_adi = 3;
   string pdf_key = 4;
   int32 sayfa_toplam = 5;       // PDF acilana kadar 0
   int32 sayfa_islenen = 6;
   double yuzde = 7;             // sayfa_toplam 0 iken anlamsizdir
   bool iptal_istendi = 8;
-  string hata = 9;
+  string hata = 9;              // "hata" durumunda sebep; yeniden denemede son sebep
   double olusturma = 10;        // unix zaman damgasi
   double baslama = 11;
   double bitis = 12;
+  int32 deneme = 13;            // kacinci deneme (0 = henuz yarida kalmadi)
+
+  // Isi isleyen/isleyen son worker'in adi (ornek: "taban-1"). Gunlukte bu ad
+  // "tuketici" alaninda gecer, boylece isin izi grep'siz bulunur.
+  string tuketici = 14;
 }
 
 message ListJobsRequest {

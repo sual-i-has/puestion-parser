@@ -74,11 +74,12 @@ Sonra **iki ayrı terminalde**, ikisi de sürekli açık kalacak şekilde:
 
 ```powershell
 .\.venv\Scripts\python.exe -m qparser.grpc_server    # terminal 1 — port 50051
-.\.venv\Scripts\python.exe -m qparser.worker         # terminal 2 — işi asıl yapan
+.\.venv\Scripts\python.exe -m qparser.denetci        # terminal 2 — worker'ları yönetir
 ```
 
 İkisi ayrı süreçtir: gRPC servisi **işi işlemez**, yalnızca kuyruğa koyar.
-Worker'ı çoğaltabilirsin, hepsi aynı kuyruktan beslenir.
+Denetçi ise worker süreçlerini kendisi açar, çökeni yeniden başlatır ve yük
+arttıkça yenisini ekler — elle worker açman gerekmez ([§7.1](#71-denetçi--otomatik-worker-yönetimi)).
 
 Ayakta olduklarını doğrula:
 
@@ -103,9 +104,13 @@ Postman'dan kullanacaksan PDF'i R2'de `temporary/` altına koy, sonra
 |---|---|
 | `ModuleNotFoundError` | Sistem Python'u kullanıldı; `.\.venv\Scripts\python.exe` yaz |
 | gRPC'de `UNAVAILABLE` | `grpc_server` süreci kapanmış — terminal 1'e bak |
-| İş `kuyrukta` takılı kaldı | Worker çalışmıyor; kuyruk doludur ama çeken yoktur |
+| İş `kuyrukta` takılı kaldı | Denetçi çalışmıyor; kuyruk doludur ama çeken yoktur |
 | `redis.ConnectionError` | `docker compose up -d` unutulmuş |
 | `SubmitJob` → `NOT_FOUND` | `pdf_key` R2'de yok; anahtarı harfi harfine kontrol et |
+| Durum `yeniden_denenecek`de dönüyor | LLM limitine takılıyorsun. İş kaybolmaz ama sürünür — `WORKER_MAKS`'ı düşür ([§7.3](#73-rate-limit-ve-yeniden-deneme)) |
+
+Bir şey ters gittiğinde ilk bakılacak yer `logs/` ([§8](#8-günlük-log)) —
+her satır hangi işe ait olduğunu taşır.
 
 ---
 
@@ -118,6 +123,7 @@ PDF'in içinde sadece şuna benzer komutlar vardır:
 soldan 45.2, üstten 88.1 noktasına, Arial 11pt ile "5. " yaz
 soldan 52.0, üstten 88.1 noktasına, MT-Extra 11pt ile "P(x)" yaz
 ```
+
 
 Yani PDF "şu harfi şu koordinata bas" der, anlam taşımaz. Buradan soru çıkarmak
 için iki bilgiye ihtiyaç var:
@@ -152,9 +158,11 @@ kesemez — çünkü kesme işine hiç karışmaz.
 | Dosya | Görevi |
 |---|---|
 | `qparser/grpc_server.py` | gRPC servisi. İşi kuyruğa koyar, durum/sonuç döner. **İşi kendisi işlemez.** |
+| `qparser/denetci.py` | Worker süreçlerini açar, ayakta tutar, yüke göre ölçekler. |
 | `qparser/worker.py` | İşçi süreci. Kuyruktan alır, sayfa sayfa işler, checkpoint yazar. |
 | `qparser/jobstore.py` | Redis: kuyruk (Stream), iş durumu, sayfa checkpoint'leri, iptal bayrağı. |
 | `qparser/storage.py` | Cloudflare R2: girdi PDF'i + üretilen soru görselleri. |
+| `qparser/gunluk.py` | Günlük: tek JSONL dosyası, olay tabanlı, her satırda iş kimliği. |
 | `qparser/kuyruk.py` | Geliştirme aracı: PDF yükle, iş gönder, durum sor, sonucu indir. |
 | `qparser/cli.py` | Altyapısız tek seferlik çalıştırma (kuyruk/depo kullanmaz). |
 | `proto/qparser/pb/service.proto` | gRPC sözleşmesi. `qparser/pb/` altındaki Python kodu buradan üretilir. |
@@ -164,8 +172,10 @@ kesemez — çünkü kesme işine hiç karışmaz.
 ```
 grpc_server.py ─┐
                 ├─> jobstore.py (Redis)
-worker.py ──────┘
-   │
+denetci.py ─────┤
+                │      └─ süreç açar ─┐
+worker.py ──────┘                     │
+   │        ▲───────────────────────── ┘
    ├─> storage.py (R2)
    └─> pipeline.py ─> (pdf_loader.py, segmenter*.py, cropper.py)
 
@@ -652,6 +662,9 @@ değişkenlerinin ve altyapının referansı.
 | `R2_PUBLIC_URL` | Görsel URL'lerinin tabanı | Hayır (yoksa yanıtta `url` boş kalır) |
 | `REDIS_URL` | Varsayılan `redis://localhost:6379/0` | Kuyruk için **evet** |
 | `GRPC_PORT` | Varsayılan `50051` | Hayır |
+| `WORKER_MIN` | Sürekli ayakta duran worker (varsayılan 1) | Hayır |
+| `WORKER_MAKS` | Worker tavanı (varsayılan 4) | Hayır |
+| `WORKER_BOSTA_CIKIS` | Geçici worker'ın boşta ömrü, sn (varsayılan 120) | Hayır |
 
 `.env` **git'e girmez** (`.gitignore`'da). Anahtarlar sızarsa Cloudflare
 panelinden token'ı iptal edip yenisini üret.
@@ -715,55 +728,213 @@ Elinde PDF yoksa sahte bir test PDF'i üretmek için:
 
 ```powershell
 .\.venv\Scripts\python.exe -m qparser.grpc_server     # 50051, işi kuyruğa koyar
-.\.venv\Scripts\python.exe -m qparser.worker          # işi asıl yapan
+.\.venv\Scripts\python.exe -m qparser.denetci         # worker'ları açar ve yönetir
 ```
 
-Worker'ı istediğin kadar çoğaltabilirsin; aynı kuyruktan beslenirler.
+### 7.1 Denetçi — otomatik worker yönetimi
 
-### Geliştirme aracı (`qparser.kuyruk`)
+Worker'ı elle açmazsın. Denetçi tek süreçtir ve üç işi yapar:
 
-PDF'i R2'ye yükleyip işi kuyruğa atmanın en kısa yolu:
+1. **Taban worker'ları ayakta tutar** (`WORKER_MIN`). Biri çökerse yeniden açar.
+2. **Yük gelince büyür.** Kuyrukta *kimsenin bakmadığı* iş birikirse `WORKER_MAKS`
+   sınırına kadar geçici worker açar.
+3. **Yük geçince küçülür.** Geçici worker'lar bir süre boşta kalınca **kendileri**
+   çıkar; denetçi onları öldürmez.
 
 ```powershell
-.\.venv\Scripts\python.exe -m qparser.kuyruk gonder sample\ayt.pdf --pages 11-14
-.\.venv\Scripts\python.exe -m qparser.kuyruk bekle  <is_id>      # canlı ilerleme
-.\.venv\Scripts\python.exe -m qparser.kuyruk sonuc  <is_id> -o cikti
-.\.venv\Scripts\python.exe -m qparser.kuyruk isler
-.\.venv\Scripts\python.exe -m qparser.kuyruk iptal  <is_id>
+.\.venv\Scripts\python.exe -m qparser.denetci --min 2 --maks 8
 ```
 
-`sonuc` komutu görselleri R2'den indirip `cikti/gorseller/` altına yazar ve
-JSON'daki yolları dosya adlarına çevirir — CLI çıktısıyla aynı biçim.
+| Değişken | Bayrak | Varsayılan | Ne yapar |
+|---|---|---|---|
+| `WORKER_MIN` | `--min` | 1 | Her zaman ayakta duran worker |
+| `WORKER_MAKS` | `--maks` | 4 | Tavan |
+| `WORKER_BOSTA_CIKIS` | `--bosta-cikis` | 120 sn | Geçici worker kaç saniye boşta kalınca çıkar |
 
-### gRPC arayüzü
+**Ölçek aşağı neden öldürmeyle değil?** Windows'ta alt sürece `SIGTERM`
+gönderilemez — `terminate()` sert öldürür ve işlenen iş yarıda kalır. Worker'ın
+kendi döngüsünde çıkması hem taşınabilir hem de çıkışın **her zaman iş
+sınırında** olmasını garanti eder. Aynı sebeple toplu kapatma da sinyalle değil
+Redis'teki bir bayrakla yapılır (`dur_iste`).
 
-Sözleşme: `proto/qparser/pb/service.proto`. Sunucu **yansıma** (reflection)
-açıktır — Postman/grpcurl `.proto` dosyası olmadan servisi keşfeder.
+**`WORKER_MAKS`'ı neye göre seçmeli?** CPU'ya göre değil, LLM limitine göre:
 
-| RPC | Ne yapar |
-|---|---|
-| `UploadPdf` | Client-streaming: ilk mesaj metadata, sonrakiler bayt parçaları → `pdf_key` |
-| `SubmitJob` | `pdf_key` + parametreler → `is_id`. **İşi işlemez**, kuyruğa koyar |
-| `GetStatus` | Durum + `sayfa_islenen/sayfa_toplam` + yüzde |
-| `GetResult` | Sonuç. İş bitmediyse `FAILED_PRECONDITION`, hatalıysa `ABORTED` |
-| `CancelJob` | İptal bayrağını basar (kooperatif — anlık değil) |
-| `ListJobs` | Kayıtlı işler, yenisi önce |
+```
+eş zamanlı LLM isteği = worker sayısı × OBEK (5)
+```
 
-Üretimde ana servis PDF'i doğrudan R2'ye yükler ve `SubmitJob`'a yalnızca
-`pdf_key` geçer; `UploadPdf` deposu olmayan istemciler içindir.
+`--maks 8` → 40 eş zamanlı istek. Sağlayıcının dakikalık istek/token limitini
+aşarsan 429 gelir; SDK iki kez dener, sonra iş `hata`ya düşer. **Fazla worker
+işi hızlandırmaz, hata üretir.**
 
-> **Görsel baytları yanıtta taşınmaz.** `Gorsel` mesajı yalnızca `ad`, `key`,
-> `url`, `boyut_bayt` içerir; dosyalar R2'de durur.
+### 7.2 Ölü worker tespiti — kalp atışı
 
-### Çıktıyı gözle inceleme
+Bir worker gerçekten çöktüğünde işi başkası devralmalı. Ölçüt **mesajın ne
+kadardır dokunulmadığı**:
 
-Proje kökündeki `test.html`'i tarayıcıda aç (sunucu gerekmez), **çıktı klasörü**
-olarak `cikti`'yı seç. MathJax ile LaTeX'i dizgiler, kesilmiş görselleri gösterir,
-ham JSON'u açılır panelde verir. LaTeX kalitesini kontrol etmenin tek yolu budur.
+```
+worker iş alır ──► her 15 sn'de bir dokun() ──► mesaj "taze" kalır
+worker çöker  ──► dokunan yok ──► 90 sn sonra devral() başkasına verir
+```
+
+Ölçüt **işin süresi değildir**. Öyle olsaydı — ki bir zamanlar öyleydi —
+eşikten uzun süren *her* iş "ölmüş" sayılır, ikinci bir worker aynı işi baştan
+işler ve **aynı sayfalar iki kez LLM'e giderdi**. Çıktı bozulmaz (görsel
+anahtarları deterministik, üzerine yazılır) ama fatura ikiye katlanır. Tek
+worker'la hiç görünmez, ikinciyi açtığın anda başlar.
+
+Regresyon testi: `tests/test_worker.py::test_islenen_is_baska_worker_tarafindan_calinmaz`
+
+### 7.3 Rate limit ve yeniden deneme
+
+429 bir hata değil, "yavaşla" demektir. İki katmanda karşılanır:
+
+**1. SDK katmanı** — `make_client` istemciyi `max_retries=6` ile kurar. Kısa
+dalgalanmalar burada yutulur, `Retry-After` başlığına uyulur, iş hiç kesilmez.
+
+**2. İş katmanı** — SDK'nın denemeleri de tükenirse worker mesajı
+**onaylamaz**:
+
+```
+429 → hata_verdi() DEĞİL → yeniden_denenecek()  → mesaj kuyrukta kalır
+    → kalp atışı durur → 90 sn sonra devral() → başka worker CHECKPOINT'ten devam
+```
+
+Kritik nokta `XACK`. Onaylanan mesaj bir daha bulunamaz; işlenmiş sayfalar
+Redis'te mahsur kalır ve yeniden gönderim **yeni bir `is_id`** açtığı için o
+ana kadar ödenen LLM bedeli boşa gider. Bu yüzden geçici hatada onaylamıyoruz.
+
+Sonuç: 40 sayfalık işin 35'i bitmişken limite takılırsan, sonraki deneme
+sadece **5 sayfa** ister. Her deneme ilerler, iş eninde sonunda tamamlanır.
+
+| Hata | Sınıf | Ne olur |
+|---|---|---|
+| 429, 5xx, ağ kopması, `redis.ConnectionError` | Geçici | Kuyrukta kalır, kaldığı yerden devam |
+| 400/404, bozuk PDF, şema dışı LLM cevabı | Kalıcı | `hata`, onaylanır, kuyruktan düşer |
+
+Üst sınır `MAKS_DENEME = 5` (Redis'in kendi teslim sayacı). Kalp atışları
+`justid` ile çalıştığı için bu sayacı şişirmez.
 
 ---
 
-## 8. Çıktı şeması
+## 8. Günlük (log)
+
+**Bütün süreçler tek dosyaya yazar** — gRPC, denetçi ve her worker:
+
+```
+logs/qparser-2026-08-09.jsonl
+```
+
+Satır başına bir JSON nesnesi (JSONL):
+
+```json
+{"ts":"2026-08-09T02:24:22.541+00:00","seviye":"INFO","surec":"worker","pid":6180,"olay":"is_basliyor","tuketici":"taban-304282a4","is_id":"3d25d1d71059","pdf_key":"temporary/ayt.pdf","zoom":2.5}
+{"ts":"2026-08-09T02:24:47.882+00:00","seviye":"INFO","surec":"worker","pid":6180,"olay":"llm_bitti","tuketici":"taban-304282a4","is_id":"3d25d1d71059","sayfa":11,"sure_sn":24.1,"soru":5}
+{"ts":"2026-08-09T02:24:24.102+00:00","seviye":"INFO","surec":"denetci","pid":2460,"olay":"olcek_yukari","derinlik":4,"mevcut":2,"acilacak":2,"tavan":4}
+```
+
+### Neden JSONL, neden `olay`
+
+Bu dosya ileride görselleştirilecek. Serbest metin olsaydı ayrıştırmak için
+düzenli ifade yazmak gerekirdi ve her mesaj değişikliğinde kırılırdı.
+
+İşin püf noktası **`olay` alanı**: mesaj metni değil, sabit bir olay adı.
+Grafik çizilebilir olmasının sebebi bu:
+
+| Sorgu | Ne verir |
+|---|---|
+| `olay=llm_bitti` → `sure_sn` | Sayfa başına LLM süresi dağılımı |
+| `olay=yeniden_deneme` say | Rate limit'e ne sıklıkta takılıyoruz |
+| `olay=is_bitti` → `durum` | Başarı / hata oranı |
+| `olay=olcek_yukari` | Yük eğrisi ve worker sayısı |
+| `is_id`'ye göre grupla | Tek işin zaman çizelgesi |
+
+Sayılar **sayı olarak** yazılır (`"sure_sn":24.1`), metne çevrilmez.
+
+### Ortak alanlar
+
+Her satırda: `ts` (UTC, ISO-8601), `seviye`, `surec` (`grpc`/`denetci`/`worker`),
+`pid`, `olay`. Ayrıca varsa `tuketici` (worker adı) ve `is_id`.
+
+`is_id` fonksiyondan fonksiyona **elden geçirilmez**; bir `contextvar`'da durur
+ve bir `logging.Filter` her kayda kendisi ekler. Bu sayede `storage.py` gibi
+"iş" kavramını hiç bilmeyen modüller de doğru etiketle günlüklenir.
+
+> ⚠️ `ThreadPoolExecutor` yeni thread'i **boş** contextvar bağlamıyla başlatır.
+> Paralel sayfa işleme bu yüzden `gunluk.baglamli(fn)` ile sarılır — sarılmazsa
+> tam da izin en çok gerektiği yerde `is_id` kaybolur.
+
+### "Bu işi kim işledi?"
+
+Bu sorunun cevabı günlükte değil, **iş kaydında**. Worker işi eline alır almaz
+(PDF'i indirmeden önce) sahipliğini Redis'e yazar ve `GetStatus` bunu döner:
+
+```json
+{ "is_id": "3d25d1d7...", "durum": "isleniyor", "tuketici": "taban-1", "deneme": 0 }
+```
+
+Sonra o işin tam izi:
+
+```powershell
+Select-String '"is_id":"3d25d1d7' logs\qparser-2026-08-09.jsonl
+```
+
+```
+02:24:22  is_alindi     taban-1
+02:24:22  is_basliyor   taban-1  pdf_key=... zoom=2.5
+02:24:47  llm_bitti     taban-1  sayfa=11 sure_sn=24.1 soru=5
+02:24:48  sayfa_bitti   taban-1  sayfa=11 soru=5 sure_sn=25.3 llm_pay=0.952
+```
+
+### Neden döndürme (rotation) yok
+
+`RotatingFileHandler` çok süreçli **değildir**: döndürme anı bir `rename`'dir
+ve başka bir süreç dosyayı açık tutarken Windows'ta `PermissionError` verir —
+günlük sessizce kesilir. Denetçi N tane worker süreci açtığı için bu tek
+dosyada kaçınılmaz olurdu.
+
+Burada döndürme yok. Dosya adı **tarihten** üretilir; gün değişince süreçler
+yeni dosyayı açar. `rename` olmadığı için süreçler birbirini beklemez.
+Yazmalar `append` modundadır ve her kayıt tek bir `write` ile gider (satırlar
+`MAKS_SATIR` ile 6 KB'ın altında tutulur), dolayısıyla satırlar karışmaz.
+
+Eskiler `LOG_GUN_SAYISI` kadar tutulur, gerisi açılışta silinir.
+
+### Kaydedilen olaylar
+
+| Süreç | Olaylar |
+|---|---|
+| `grpc` | `grpc_dinliyor`, `pdf_yuklendi`, `is_kuyruga_girdi`, `iptal_istendi`, `is_reddedildi`, `yukleme_reddedildi`, `bilinmeyen_is_sorgulandi` |
+| `denetci` | `denetci_basladi`, `worker_acildi`, `worker_kapandi`, `olcek_yukari`, `taban_worker_oldu`, `worker_sert_kapatildi`, `denetci_kapaniyor` |
+| `worker` | `worker_basladi`, `is_alindi`, `is_devralindi`, `is_basliyor`, `pdf_indirildi`, `checkpointten_devam`, `sayfalar_secildi`, `obek_render_edildi`, `sayfa_basliyor`, `llm_bitti`, `gorseller_yazildi`, `sayfa_bitti`, `is_tamamlandi`, `montaj_uyarisi`, `yeniden_deneme`, `is_basarisiz`, `is_iptal_edildi`, `is_bitti` |
+
+Zamanlama taşıyanlar: `pdf_indirildi`, `obek_render_edildi`, `llm_bitti`,
+`sayfa_bitti`, `is_tamamlandi`, `is_bitti` (hepsinde `sure_sn`).
+`sayfa_bitti` ayrıca `llm_pay` taşır — sürenin ne kadarı modelde geçti.
+
+### Konsol ayrı
+
+Terminalde okunaklı metin görürsün; dosyaya JSONL gider. İkisi aynı kayıttan
+üretilir:
+
+```
+02:24:47 INFO    worker/taban-1 [3d25d1d71059] llm_bitti sayfa=11 sure_sn=24.1 soru=5
+```
+
+### Ayarlar
+
+| Değişken | Varsayılan | Ne yapar |
+|---|---|---|
+| `LOG_DIZIN` | `logs` | Klasör |
+| `LOG_SEVIYE` | `INFO` | `DEBUG` ayrıca `gorsel_yuklendi` gibi ayrıntıları ve kütüphane gürültüsünü açar |
+| `LOG_GUN_SAYISI` | `30` | Kaç günlük dosya saklanır |
+
+`boto3`/`openai`/`httpx` gibi kütüphaneler `INFO`'da her HTTP isteğini yazıp
+günlüğü boğar; `WARNING`'e çekilirler.
+
+---
+
+## 9. Çıktı şeması
 
 CLI ve `kuyruk sonuc` komutu `cikti/sorular.json` + `cikti/gorseller/*.png`
 üretir. gRPC aynı yapıyı tipli mesaj olarak döner (görseller depo anahtarı).
@@ -787,7 +958,7 @@ CLI ve `kuyruk sonuc` komutu `cikti/sorular.json` + `cikti/gorseller/*.png`
 
 ---
 
-## 9. Ayar düğmeleri
+## 10. Ayar düğmeleri
 
 | Ayar | Yer | Varsayılan | Etkisi |
 |---|---|---|---|
@@ -810,7 +981,7 @@ yazmasında** geçer. Yazma işi seri, okuma paralel — model 4000 token'lık g
 
 ---
 
-## 10. Bilinen sınırlar ve açık kararlar
+## 11. Bilinen sınırlar ve açık kararlar
 
 **Eksikler:**
 - **Bölünen sorular** `devam_ediyor: true` ile işaretlenir ama sonraki sayfayla
@@ -821,19 +992,30 @@ yazmasında** geçer. Yazma işi seri, okuma paralel — model 4000 token'lık g
   Planlanan: iş bitince MSSQL'e yazmak. Şema tasarımı (JSON kolonu mu, normalize
   tablolar mı) henüz yapılmadı.
 - **LaTeX'in çapraz kontrolü yok** — diğer alanların var.
-- **Kimlik doğrulama yok** — gRPC servisi şifresiz ve TLS'siz. Yerel geliştirme
-  içindir; dışarı açılacaksa TLS + token gerekir.
+- **Kimlik doğrulama ve sahiplik kontrolü yok.** gRPC servisi şifresiz ve TLS'siz;
+  ayrıca `GetResult` işin *kime ait olduğuna bakmaz* ve `ListJobs` herkesin
+  işlerini döker. Bu mimaride kabul edilebilir olmasının tek şartı **50051'e
+  yalnızca ana servisin erişebilmesi**: kullanıcı ana servise bağlanır, yetkiyi
+  o kontrol eder. Portu dışarı açarsan başka kullanıcıların soruları okunur.
 - **Başarısız iş yeniden denenmiyor** — hata durumu kaydedilir, iş onaylanır.
-  Yeniden deneme istenirse elle gönderilmeli.
+  429 (rate limit) için OpenAI SDK kendi içinde 2 kez dener; o da yetmezse iş
+  `hata`ya düşer ve elle yeniden gönderilmesi gerekir.
+- **Öncelik/adalet yok.** Kuyruk FIFO: 500 sayfalık tek bir PDF, arkasındaki
+  kısa işleri bekletir (worker sayısı kadar paralellikle).
 
-**Ölçek notları (1000 sayfalık PDF için):**
+**Ölçek notları:**
 - Worker öbek öbek çalıştığı için **bellek sabittir** — sayfa sayısıyla büyümez.
+  Ama PDF'in tamamı bellekte tutulur (`storage.get_pdf`).
 - Checkpoint sayfa bazındadır: 900. sayfada çökme = 900 sayfanın parası **korunur**,
   yeni worker 901'den devam eder.
 - CLI yolu (`parse_pdf`) hâlâ bütün sayfaları başta render edip bellekte tutar.
   Büyük PDF'ler için kuyruk yolunu kullan.
+- **Bir worker aynı anda tek iş işler.** İşler arası paralellik worker sayısı
+  kadardır; denetçi bunu yüke göre kendisi ayarlar ([§7.1](#71-denetçi--otomatik-worker-yönetimi)).
 - Gerçek eşzamanlılık = worker sayısı × `OBEK`. 3 worker = 15 paralel LLM çağrısı;
-  rate limit'i bilinçli seç.
+  tavanı LLM rate limit'ine göre seç, CPU'ya göre değil.
+- **Ölçüm yapılmadı.** Yukarıdaki sayılar yapıdan türetilmiştir; gerçek yükte
+  sayfa başına süre ve rate limit tavanı henüz ölçülmedi.
 
 **Açık kararlar (henüz test edilmedi):**
 - **LaTeX'e ikinci bir kaynak gerekir mi?** Mathpix bir süre "referans girdi"
