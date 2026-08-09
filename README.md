@@ -7,6 +7,105 @@ paragraflar, cevap anahtarı ve hangi teste ait olduğu bilgisi çıkar.
 
 Bu README'nin ana bölümü **3. Baştan sona akış** — bir PDF'in içeri girdiği
 andan JSON çıktığı ana kadar hangi kodun, hangi sırayla, ne yaptığını anlatır.
+Projeyi ilk kez kuruyorsan **0. Hızlı başlangıç** ile başla.
+
+---
+
+## 0. Hızlı başlangıç
+
+### Gerekenler
+
+| | Ne için |
+|---|---|
+| **Python 3.12** | Proje bu sürümde geliştirildi |
+| **OpenAI API anahtarı** | LLM çağrıları — zorunlu, ücretli |
+| **Docker Desktop** | Redis için. *Yalnızca kuyruk yolunda gerekir* |
+| **Cloudflare R2 hesabı** | PDF + görsel deposu. *Yalnızca kuyruk yolunda gerekir* |
+
+### Kurulum (bir kez)
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+copy .env.example .env
+```
+
+`.env`'i aç, en azından `OPENAI_API_KEY` satırını doldur. Kuyruk yolunu da
+kullanacaksan `R2_*` (5 değişken) ve `REDIS_URL` gerekir — tam liste
+[§5 Kurulum](#5-kurulum)'da.
+
+> ⚠️ Bütün komutlarda **`.\.venv\Scripts\python.exe`** yaz — sistem Python'u
+> değil. Sanal ortamı `activate` etmen gerekmez.
+
+Kurulumun sağlamasını yap (LLM'e gitmez, ücretsiz):
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest tests -q
+```
+
+Redis / R2 / `sample\ayt.pdf` yoksa ilgili testler **atlanır**, hata vermez.
+
+### Çalıştırmanın iki yolu
+
+Sistemi kullanmanın birbirinden bağımsız iki yolu var. İhtiyacına göre seç:
+
+**A) CLI — tek seferlik iş, altyapı gerektirmez**
+
+Docker ve R2 olmadan çalışır; girdi de çıktı da diskte durur.
+
+```powershell
+.\.venv\Scripts\python.exe -m qparser sample\ayt.pdf -o cikti --pages 11-14
+```
+
+Sonuç: `cikti\sorular.json` + `cikti\gorseller\*.png`. Denemek için önce
+`--dry-run` ekle: LLM'e hiç gitmez, **ücretsizdir**, blok/bölge tespitini
+gösterir.
+
+**B) Kuyruk — asıl üretim yolu (gRPC + worker)**
+
+İş kuyruğa girer, arka planda işlenir, kesintiden kaldığı yerden devam eder.
+
+```powershell
+docker compose up -d                                    # 1) Redis
+.\.venv\Scripts\python.exe scripts\r2_lifecycle.py      # 2) bir kez: R2 temizlik kuralı
+```
+
+Sonra **iki ayrı terminalde**, ikisi de sürekli açık kalacak şekilde:
+
+```powershell
+.\.venv\Scripts\python.exe -m qparser.grpc_server    # terminal 1 — port 50051
+.\.venv\Scripts\python.exe -m qparser.worker         # terminal 2 — işi asıl yapan
+```
+
+İkisi ayrı süreçtir: gRPC servisi **işi işlemez**, yalnızca kuyruğa koyar.
+Worker'ı çoğaltabilirsin, hepsi aynı kuyruktan beslenir.
+
+Ayakta olduklarını doğrula:
+
+```powershell
+docker ps                                  # qparser-redis "healthy" görünmeli
+netstat -ano | findstr :50051              # LISTENING satırı olmalı
+```
+
+Uçtan uca bir iş gönder:
+
+```powershell
+.\.venv\Scripts\python.exe -m qparser.kuyruk gonder sample\ayt.pdf --pages 11-14
+.\.venv\Scripts\python.exe -m qparser.kuyruk bekle <is_id>
+```
+
+Postman'dan kullanacaksan PDF'i R2'de `temporary/` altına koy, sonra
+`SubmitJob`'a yalnızca anahtarı geç — detay [§7](#7-kuyruk-yolu-grpc--worker)'de.
+
+### Sık takılınan yerler
+
+| Belirti | Sebep |
+|---|---|
+| `ModuleNotFoundError` | Sistem Python'u kullanıldı; `.\.venv\Scripts\python.exe` yaz |
+| gRPC'de `UNAVAILABLE` | `grpc_server` süreci kapanmış — terminal 1'e bak |
+| İş `kuyrukta` takılı kaldı | Worker çalışmıyor; kuyruk doludur ama çeken yoktur |
+| `redis.ConnectionError` | `docker compose up -d` unutulmuş |
+| `SubmitJob` → `NOT_FOUND` | `pdf_key` R2'de yok; anahtarı harfi harfine kontrol et |
 
 ---
 
@@ -534,41 +633,53 @@ OCR katmanı yok, çapraz kontrolü de yok. Sistemdeki en riskli alan burasıdı
 
 ---
 
-## 5. Kurulum
+## 5. Kurulum (ayrıntı)
 
-```powershell
-py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
-copy .env.example .env
-```
+Komutların kendisi [§0 Hızlı başlangıç](#0-hızlı-başlangıç)'ta; burası ortam
+değişkenlerinin ve altyapının referansı.
 
-`.env` içine doldurulacaklar:
+### `.env` değişkenleri
 
 | Değişken | Ne için | Zorunlu mu |
 |---|---|---|
 | `OPENAI_API_KEY` | Varsayılan LLM backend'i | **Evet** |
 | `ANTHROPIC_API_KEY` | `--backend claude` için | Hayır |
-| `R2_*` (5 adet) | Nesne deposu — kuyruk yolu için | Kuyruk kullanacaksan **evet** |
-| `REDIS_URL` | Kuyruk (varsayılan `redis://localhost:6379/0`) | Kuyruk kullanacaksan **evet** |
-| `GRPC_PORT` | gRPC portu (varsayılan 50051) | Hayır |
+| `R2_ACCOUNT_ID` | R2 hesap kimliği | Kuyruk için **evet** |
+| `R2_ACCESS_KEY_ID` | R2 erişim anahtarı | Kuyruk için **evet** |
+| `R2_SECRET_ACCESS_KEY` | R2 gizli anahtar | Kuyruk için **evet** |
+| `R2_BUCKET_NAME` | Bucket adı | Kuyruk için **evet** |
+| `R2_ENDPOINT` | `https://<hesap>.r2.cloudflarestorage.com` | Kuyruk için **evet** |
+| `R2_PUBLIC_URL` | Görsel URL'lerinin tabanı | Hayır (yoksa yanıtta `url` boş kalır) |
+| `REDIS_URL` | Varsayılan `redis://localhost:6379/0` | Kuyruk için **evet** |
+| `GRPC_PORT` | Varsayılan `50051` | Hayır |
 
-**Altyapı** (yalnızca kuyruk yolu için — CLI'ın ihtiyacı yok):
+`.env` **git'e girmez** (`.gitignore`'da). Anahtarlar sızarsa Cloudflare
+panelinden token'ı iptal edip yenisini üret.
 
-```powershell
-docker compose up -d                                    # Redis, AOF açık
-.\.venv\Scripts\python.exe scripts\r2_lifecycle.py      # geçici PDF temizliği (bir kez)
-```
+### Altyapı
 
-> ⚠️ Bütün komutlarda **`.\.venv\Scripts\python.exe`** kullan — sistem
-> Python'u değil.
+`docker compose up -d` Redis'i **AOF açık** başlatır (`appendfsync everysec`) —
+Redis yeniden başlarsa kuyruk ve checkpoint'ler hayatta kalır. Kapatmadan
+verileri korumak için `docker compose stop`, temizlemek için `down -v`.
 
-**Testler** (LLM'e gitmez, ücretsiz):
+`scripts\r2_lifecycle.py` bucket'a bir yaşam döngüsü kuralı yazar:
+`temporary/` altındaki nesneler **7 gün** sonra silinir. Bir kez çalıştırılır;
+işlenmiş PDF'lerin sonsuza dek yer kaplamasını engeller. Üretilen görseller
+`question_image/` altında olduğu için bu kuraldan etkilenmez.
+
+### Testler
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest tests -q
 ```
 
-Redis, R2 ya da `sample/ayt.pdf` yoksa ilgili testler atlanır, hata vermez.
+71 test, ~100 saniye. **LLM'e hiç gitmez** — model cevapları
+`tests/fixtures/*.json` dosyalarından oynatılır, dolayısıyla ücretsiz ve
+deterministiktir. Redis, R2 ya da `sample/ayt.pdf` yoksa ilgili testler
+atlanır, hata vermez.
+
+Testler gerçek Redis ve gerçek R2 kullanır ama yalnızca `_test_*` /
+`qparser_test_*` önekli anahtarlara dokunur ve kendi temizliğini yapar.
 
 ---
 
