@@ -6,6 +6,8 @@ Redis erisilemiyorsa tum dosya atlanir.
 
 from __future__ import annotations
 
+import time
+
 import pytest
 import redis
 
@@ -203,3 +205,171 @@ def test_saglikli_workerin_isi_devralinmaz(store):
     store.gonder("k")
     store.is_al("w1", blok_ms=100)
     assert store.devral("w2", bosta_ms=60_000) == []
+
+
+# --- kalp atisi / olu worker tespiti ---------------------------------------
+
+def test_dokunmayan_workerin_isi_devralinir(store):
+    """Gercekten olmus worker: mesaja dokunan yok, esik dolmus."""
+    is_id = store.gonder("k")
+    store.is_al("w1", blok_ms=100)
+    time.sleep(0.05)
+
+    devralinan = store.devral("w2", bosta_ms=20)
+    assert [i for _, i in devralinan] == [is_id]
+
+
+def test_dokunan_workerin_uzun_isi_devralinmaz(store):
+    """ASIL REGRESYON: eskiden devral() yalnizca 'mesaj 60 sn'dir onaylanmadi'
+    diye bakiyordu. Bir is normalde de 60 sn'den uzun surer, dolayisiyla
+    IKINCI bir worker calisan isi 'olmus' sanip devraliyor ve ayni sayfalari
+    tekrar LLM'e gonderiyordu — cikti dogru kaliyor ama fatura ikiye
+    katlaniyordu. Artik olcut sure degil, dokunulmus olmasi."""
+    store.gonder("k")
+    mesaj_id, _ = store.is_al("w1", blok_ms=100)
+
+    # w1 uzun bir isi isliyor: esikten uzun surer ama duzenli dokunur
+    for _ in range(4):
+        time.sleep(0.03)
+        assert store.dokun(mesaj_id, "w1") is True
+        assert store.devral("w2", bosta_ms=25) == []   # w2 calamamali
+
+
+def test_dokunma_bosta_sayacini_sifirlar(store):
+    store.gonder("k")
+    mesaj_id, _ = store.is_al("w1", blok_ms=100)
+    time.sleep(0.05)
+
+    store.dokun(mesaj_id, "w1")
+    assert store.devral("w2", bosta_ms=40) == []       # sayac sifirlandi
+
+
+def test_onaylanmis_mesaja_dokunulamaz(store):
+    """Is bitmisse dokunma False doner — worker 'isi kaybettim' anlar."""
+    store.gonder("k")
+    mesaj_id, _ = store.is_al("w1", blok_ms=100)
+    store.onayla(mesaj_id)
+
+    assert store.dokun(mesaj_id, "w1") is False
+
+
+def test_esik_kalp_atisindan_belirgin_buyuk(store):
+    """Esik atis araligina yakin olursa tek bir gecikmis atis is calinmasina
+    yol acar; pesipese birkac atis kacsa bile pay kalmali."""
+    from qparser.jobstore import KALP_ATISI_ARALIK, OLU_WORKER_ESIGI_MS
+
+    assert OLU_WORKER_ESIGI_MS / 1000 >= KALP_ATISI_ARALIK * 3
+
+
+# --- isin sahibi -----------------------------------------------------------
+
+def test_isi_isleyen_worker_kaydedilir(store):
+    """"Bu isi kim isliyor" sorusu gunlukte grep'lemeden cevaplanabilmeli."""
+    is_id = store.gonder("k")
+    assert store.durum(is_id)["tuketici"] is None
+
+    store.sahiplen(is_id, "taban-1")
+    assert store.durum(is_id)["tuketici"] == "taban-1"
+
+
+def test_devralinan_isin_sahibi_guncellenir(store):
+    is_id = store.gonder("k")
+    store.sahiplen(is_id, "taban-1")
+    store.sahiplen(is_id, "gecici-3")
+
+    assert store.durum(is_id)["tuketici"] == "gecici-3"
+
+
+def test_sahiplenme_baslamadan_once_yazilir(store):
+    """Regresyon: sahiplik basladi() icinde yaziliyordu, o da PDF indikten
+    SONRA cagriliyor. Indirme patlayan iste sahip hic yazilmiyor, "bu is
+    kimde" sorusu tam da en cok gerektigi anda cevapsiz kaliyordu."""
+    is_id = store.gonder("k")
+    store.sahiplen(is_id, "taban-1")
+
+    d = store.durum(is_id)
+    assert d["tuketici"] == "taban-1"
+    assert d["durum"] == "kuyrukta"        # henuz islemeye baslamadi
+
+
+# --- yeniden deneme --------------------------------------------------------
+
+def test_yeniden_denenecek_ise_ttl_konmaz(store):
+    """KRITIK: TTL konsa checkpoint'ler suresi dolup silinir ve sonraki
+    deneme sayfalari bastan isler — yeniden denemenin butun anlami kacar."""
+    is_id = store.gonder("k")
+    store.sayfa_kaydet(is_id, 11, {"sayfa": 11, "sorular": []})
+
+    store.yeniden_denenecek(is_id, "RateLimitError: 429", deneme=1)
+
+    assert store.r.ttl(store._is(is_id)) == -1        # -1 = omur sinirsiz
+    assert store.r.ttl(store._sayfalar(is_id)) == -1
+    assert store.kaydedilmis_sayfa_nolari(is_id) == {11}
+
+
+def test_yeniden_denenecek_bitis_yazmaz(store):
+    """Is hala canli; bitis damgasi vurulursa raporlamada bitmis gorunur."""
+    is_id = store.gonder("k")
+    store.yeniden_denenecek(is_id, "RateLimitError: 429", deneme=2)
+
+    d = store.durum(is_id)
+    assert d["durum"] == "yeniden_denenecek"
+    assert d["bitis"] is None
+    assert d["deneme"] == 2
+    assert "429" in d["hata"]
+
+
+def test_kalici_hatada_ttl_baslar(store):
+    """Karsit durum: is gercekten bittiyse kayit sonsuza kadar durmamali."""
+    is_id = store.gonder("k")
+    store.hata_verdi(is_id, "ValueError: bozuk")
+
+    assert store.r.ttl(store._is(is_id)) > 0
+    assert store.durum(is_id)["bitis"] is not None
+
+
+def test_deneme_sayisi_teslimle_artar(store):
+    store.gonder("k")
+    mesaj_id, _ = store.is_al("w1", blok_ms=100)
+    assert store.deneme_sayisi(mesaj_id) == 1
+
+    store.devral("w2", bosta_ms=0)
+    assert store.deneme_sayisi(mesaj_id) == 2
+
+
+def test_onaylanan_mesajin_denemesi_sifir(store):
+    store.gonder("k")
+    mesaj_id, _ = store.is_al("w1", blok_ms=100)
+    store.onayla(mesaj_id)
+
+    assert store.deneme_sayisi(mesaj_id) == 0
+
+
+# --- otomatik olcekleme girdisi --------------------------------------------
+
+def test_kuyruk_derinligi_bekleyen_isi_sayar(store):
+    assert store.kuyruk_derinligi() == 0
+    store.gonder("k1")
+    store.gonder("k2")
+    assert store.kuyruk_derinligi() == 2
+
+
+def test_teslim_edilen_is_derinlige_sayilmaz(store):
+    """Olceklemenin girdisi 'kimsenin bakmadigi is'; islenmekte olanin sahibi
+    var, yeni worker acmayi gerektirmez."""
+    store.gonder("k1")
+    store.gonder("k2")
+    store.is_al("w1", blok_ms=100)
+
+    assert store.kuyruk_derinligi() == 1
+    assert store.bekleyen_sayisi() == 1
+
+
+# --- toplu durdurma --------------------------------------------------------
+
+def test_dur_bayragi_basilir_ve_temizlenir(store):
+    assert store.dur_mu() is False
+    store.dur_iste()
+    assert store.dur_mu() is True
+    store.dur_temizle()
+    assert store.dur_mu() is False

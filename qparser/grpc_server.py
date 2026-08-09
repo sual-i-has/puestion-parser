@@ -15,6 +15,7 @@ from __future__ import annotations
 import os
 import signal
 import sys
+import time
 import uuid
 from concurrent import futures
 from typing import Iterator
@@ -24,10 +25,12 @@ import pymupdf
 from dotenv import load_dotenv
 from grpc_reflection.v1alpha import reflection
 
-from . import storage
+from . import gunluk, storage
 from .jobstore import JobStore
 from .pb import service_pb2 as pb
 from .pb import service_pb2_grpc as pb_grpc
+
+gun = gunluk.al("grpc")
 
 VARSAYILAN_PORT = 50051
 MAKS_YUKLEME = 200 * 1024 * 1024  # 200 MB
@@ -46,6 +49,8 @@ def _durum_mesaji(d: dict) -> pb.JobStatus:
         yuzde=d["yuzde"] or 0.0,
         iptal_istendi=d["iptal_istendi"],
         hata=d.get("hata") or "",
+        deneme=d.get("deneme", 0),
+        tuketici=d.get("tuketici") or "",
         olusturma=d["olusturma"],
         baslama=d.get("baslama") or 0.0,
         bitis=d.get("bitis") or 0.0,
@@ -116,6 +121,7 @@ class QParserServicer(pb_grpc.QParserServicer):
     def _durum_ya_da_hata(self, is_id: str, context) -> dict:
         d = self.store.durum(is_id)
         if d is None:
+            gun.uyari("bilinmeyen_is_sorgulandi", is_id=is_id)
             context.abort(grpc.StatusCode.NOT_FOUND, f"Is bulunamadi: {is_id}")
         return d
 
@@ -144,20 +150,28 @@ class QParserServicer(pb_grpc.QParserServicer):
 
         icerik = b"".join(parcalar)
         if not icerik:
+            gun.uyari("yukleme_reddedildi", sebep="bos", dosya=dosya_adi)
             context.abort(grpc.StatusCode.INVALID_ARGUMENT, "Bos yukleme")
         try:
             pymupdf.open(stream=icerik, filetype="pdf").close()
         except Exception as e:
+            gun.uyari("yukleme_reddedildi", sebep="bozuk_pdf",
+                      dosya=dosya_adi, bayt=len(icerik), hata=str(e))
             context.abort(grpc.StatusCode.INVALID_ARGUMENT, f"PDF acilamadi: {e}")
 
+        t = time.time()
         # Ada rastgele onek: ayni adli iki yukleme birbirinin uzerine yazmasin
         key = storage.put_pdf(f"{uuid.uuid4().hex[:12]}_{dosya_adi}", icerik)
+        gun.olay("pdf_yuklendi", pdf_key=key, bayt=len(icerik),
+                 sure_sn=round(time.time() - t, 2))
         return pb.UploadPdfResponse(pdf_key=key, boyut_bayt=len(icerik))
 
     def SubmitJob(self, request: pb.SubmitJobRequest, context) -> pb.JobStatus:
         if not request.pdf_key:
             context.abort(grpc.StatusCode.INVALID_ARGUMENT, "pdf_key zorunlu")
         if not storage.exists(request.pdf_key):
+            gun.uyari("is_reddedildi", sebep="depoda_yok",
+                      pdf_key=request.pdf_key)
             context.abort(grpc.StatusCode.NOT_FOUND,
                           f"Depoda yok: {request.pdf_key}")
         if request.backend and request.backend not in ("openai", "claude"):
@@ -174,6 +188,10 @@ class QParserServicer(pb_grpc.QParserServicer):
                 "zoom": request.zoom or 2.5,
             },
         )
+        gun.olay("is_kuyruga_girdi", is_id=is_id, pdf_key=request.pdf_key,
+                 dosya=request.dosya_adi or "girdi.pdf",
+                 sayfalar=request.pages or "hepsi",
+                 backend=request.backend or "openai")
         return _durum_mesaji(self.store.durum(is_id))
 
     def GetStatus(self, request: pb.JobRef, context) -> pb.JobStatus:
@@ -197,6 +215,7 @@ class QParserServicer(pb_grpc.QParserServicer):
     def CancelJob(self, request: pb.JobRef, context) -> pb.JobStatus:
         self._durum_ya_da_hata(request.is_id, context)
         self.store.iptal_iste(request.is_id)
+        gun.olay("iptal_istendi", is_id=request.is_id)
         return _durum_mesaji(self.store.durum(request.is_id))
 
     def ListJobs(self, request: pb.ListJobsRequest, context) -> pb.ListJobsResponse:
@@ -224,15 +243,14 @@ def sunucu_kur(store: JobStore | None = None, port: int = VARSAYILAN_PORT,
 
 def main() -> int:
     load_dotenv()
+    gunluk.kur("grpc")
     port = int(os.getenv("GRPC_PORT", VARSAYILAN_PORT))
     sunucu, gercek_port = sunucu_kur(port=port)
     sunucu.start()
-    print(f"gRPC servisi dinliyor: localhost:{gercek_port} "
-          f"(yansima acik)", flush=True)
-    print("isleri isleyecek worker: python -m qparser.worker", flush=True)
+    gun.olay("grpc_dinliyor", port=gercek_port, yansima=True)
 
     def dur(_signum, _frame):
-        print("kapatiliyor...", flush=True)
+        gun.olay("kapatma_isareti_alindi")
         sunucu.stop(grace=5)
 
     signal.signal(signal.SIGINT, dur)

@@ -27,13 +27,20 @@ import pymupdf
 from . import cropper, pdf_loader
 
 
+# SDK'nin kendi yeniden denemesi. Varsayilan 2; kisa rate limit
+# dalgalanmalari burada yutulur ve isin yarida kalmasina hic gerek kalmaz
+# (SDK Retry-After basligina uyar). Bu yetmezse is katmani devreye girer:
+# worker mesaji onaylamaz, is checkpoint'ten devam eder (bkz. worker.py).
+SDK_YENIDEN_DENEME = 6
+
+
 def make_client(backend: str):
     """Backend'e gore (client, varsayilan_model) dondurur."""
     if backend == "openai":
         from openai import OpenAI
-        return OpenAI(), "gpt-5-mini"
+        return OpenAI(max_retries=SDK_YENIDEN_DENEME), "gpt-5-mini"
     import anthropic
-    return anthropic.Anthropic(), "claude-opus-4-8"
+    return anthropic.Anthropic(max_retries=SDK_YENIDEN_DENEME), "claude-opus-4-8"
 
 
 def get_segment_fn(backend: str) -> Callable:
