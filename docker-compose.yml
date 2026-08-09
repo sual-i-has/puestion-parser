@@ -1,0 +1,26 @@
+
+# Yerel gelistirme altyapisi.
+#   docker compose up -d      -> baslat
+#   docker compose down       -> durdur (veri kalir)
+#
+# AOF (appendonly) ACIK: Redis'in varsayilan snapshot'i cokme aninda son
+# dakikalari kaybeder; kuyrugun tum amaci kesintide is kaybetmemek oldugu icin
+# AOF sart. appendfsync everysec = saniyede bir diske yaz (varsayilan denge).
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: qparser-redis
+    command: redis-server --appendonly yes --appendfsync everysec
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+volumes:
+  redis-data:

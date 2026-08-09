@@ -1,24 +1,37 @@
-"""Ortak pipeline cekirdegi: CLI ve HTTP API bunun uzerine kurulur.
+"""Ayristirma cekirdegi: CLI ve worker bunun uzerine kurulur.
 
-parse_pdf() bir PDF belgesini isler ve gorselleri bellekte (bytes) tasiyan
-bir sozluk dondurur. Cagiran taraf gorselleri diske yazar (CLI) veya
-base64'e cevirir (API).
+Akis uc parcaya ayrilir:
+
+  1. pdf_loader.analyze_page()  -> PageData (render + bloklar + gorsel bolgeler)
+  2. build_page_result()        -> KENDI KENDINE YETEN sayfa sonucu
+                                   (LLM cevabi + KESILMIS gorseller)
+  3. assemble()                 -> sayfa sonuclarini tek butune baglar
+
+Ayrimin sebebi: (2) bittikten sonra sayfanin render'ina bir daha ihtiyac
+kalmaz, yani sayfa sonucu tek basina kalicilastirilabilir (checkpoint). (3) ise
+saf bir JSON islemidir; PDF'e de LLM'e de ihtiyac duymaz, bu yuzden kesintiden
+donuldugunde bedavaya bastan calistirilabilir.
+
+parse_pdf() gorselleri bellekte (bytes) tasiyan bir sozluk dondurur. Cagiran
+taraf gorselleri diske yazar (CLI) veya base64'e cevirir (API); bu modul dosya
+sistemine dokunmaz.
 """
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 from typing import Callable, Optional
 
 import pymupdf
 
-from . import cropper, mathpix, pdf_loader
+from . import cropper, pdf_loader
 
 
 def make_client(backend: str):
     """Backend'e gore (client, varsayilan_model) dondurur."""
     if backend == "openai":
         from openai import OpenAI
-        return OpenAI(), "gpt-5"
+        return OpenAI(), "gpt-5-mini"
     import anthropic
     return anthropic.Anthropic(), "claude-opus-4-8"
 
@@ -92,51 +105,103 @@ def _collect_images(page_data, region_indices, ek_bboxes, name_prefix: str) -> l
     return gorseller
 
 
-def parse_pdf(
-    doc: pymupdf.Document,
-    pdf_name: str,
-    pages: Optional[str] = None,
-    backend: str = "openai",
-    model: Optional[str] = None,
-    use_mathpix: bool = False,
-    zoom: float = 2.5,
-    client=None,
-    progress: Optional[Callable[[str], None]] = None,
-) -> dict:
-    """PDF'i isler; sorular, paragraflar ve uyarilar iceren sozluk dondurur.
+def build_page_result(page_data, llm_result: dict, pdf_name: str) -> dict:
+    """LLM cevabini KENDI KENDINE YETEN bir sayfa sonucuna cevirir.
 
-    Her sorunun "gorseller" alani [{"ad": dosya_adi, "png": bytes}] tasir.
+    Gorseller burada kesilir, soru bbox'lari burada hesaplanir. Bu fonksiyon
+    donduktikten sonra page_data.render_png'ye bir daha ihtiyac YOKTUR —
+    checkpoint'i mumkun kilan sey budur.
+
+    Eksik kalan tek alanlar test_id ve cevap'tir; ikisini de assemble()
+    doldurur (ikisi de sayfalar arasi bilgi gerektirir).
     """
-    if client is None:
-        client, default_model = make_client(backend)
-    else:
-        default_model = "gpt-5" if backend == "openai" else "claude-opus-4-8"
-    model = model or default_model
-    segment = get_segment_fn(backend)
+    sorular = []
+    for q in llm_result.get("sorular", []):
+        prefix = f"s{page_data.page_number:03d}_soru{q['soru_no']}"
+        gorseller = _collect_images(
+            page_data,
+            q.get("gorsel_bolge_indeksleri", []),
+            q.get("ek_gorsel_bbox", []),
+            prefix,
+        )
 
-    page_indices = parse_pages_spec(pages, doc.page_count)
+        secenekler = []
+        for s in q["secenekler"]:
+            secenekler.append({
+                "harf": s["harf"],
+                "metin": s["metin"],
+                "gorseller": _collect_images(
+                    page_data,
+                    s.get("gorsel_bolge_indeksleri", []),
+                    s.get("ek_gorsel_bbox", []),
+                    f"{prefix}_{s['harf']}",
+                ),
+            })
+
+        blk_boxes = [
+            page_data.blocks[i].bbox
+            for i in q.get("blok_indeksleri", [])
+            if 0 <= i < len(page_data.blocks)
+        ]
+        union = None
+        if blk_boxes:
+            union = [
+                min(b[0] for b in blk_boxes), min(b[1] for b in blk_boxes),
+                max(b[2] for b in blk_boxes), max(b[3] for b in blk_boxes),
+            ]
+
+        sorular.append({
+            "soru_no": q["soru_no"],
+            "test_id": None,   # assemble() doldurur
+            "metin": q["metin"],
+            "secenekler": secenekler,
+            "gorseller": gorseller,
+            "cevap": None,     # assemble() doldurur
+            "ortak_paragraf_id": q.get("ortak_paragraf_id"),
+            "ders_tahmini": q.get("ders_tahmini"),
+            "kaynak": {
+                "pdf": pdf_name,
+                "sayfa": page_data.page_number,
+                "bbox": union,
+                "devam_ediyor": q.get("devam_ediyor", False),
+            },
+        })
+
+    return {
+        "sayfa": page_data.page_number,
+        "test_bilgisi": llm_result.get("test_bilgisi") or {},
+        "cevap_anahtari": llm_result.get("cevap_anahtari", []),
+        "paragraflar": [
+            {**p, "sayfa": page_data.page_number}
+            for p in llm_result.get("paragraflar", [])
+        ],
+        "sorular": sorular,
+    }
+
+
+def assemble(page_results: list[dict]) -> dict:
+    """Sayfa sonuclarini tek butune baglar: test gruplama, cevap dagitimi, uyarilar.
+
+    Saf fonksiyon — PDF, LLM, ag ya da dosya sistemi gerektirmez; yalnizca
+    sayfa sonuclarindaki JSON ile calisir. Bu yuzden kesintiden donuldugunde
+    kaydedilmis sayfa sonuclari uzerinde bedavaya yeniden calistirilabilir.
+
+    Sayfa SIRASI onemlidir: test gruplama onceki sayfanin durumuna bakar.
+    """
     all_questions: list[dict] = []
     all_paragraphs: list[dict] = []
     testler: list[dict] = []  # {"id", "test_no", "test_adi", "konu", "unite", "sayfalar"}
 
-    for pno in page_indices:
-        page_data = pdf_loader.analyze_page(doc[pno], zoom=zoom)
-
-        mathpix_text = None
-        if use_mathpix:
-            mathpix_text = mathpix.ocr_image(page_data.render_png)
-
-        result = segment(client, page_data, model=model, mathpix_text=mathpix_text)
-
+    for pr in page_results:
         # --- test kimligi belirleme ---
         # Birincil sinyal soru numaralandirmasidir: 1'den baslayan sayfa yeni
         # test, onceki testin kaldigi yerden devam eden sayfa ayni testtir
         # (basliklar sayfadan sayfaya kucuk farklarla yazilabiliyor: "TEST-1
         # Polinomlar" vs "Polinomlar - I"). Baslik kiyaslamasi yalnizca
         # belirsiz durumlarda devreye girer.
-        info = result.get("test_bilgisi") or {}
+        info = pr.get("test_bilgisi") or {}
         info = {k: info.get(k) for k in ("test_no", "test_adi", "konu", "unite")}
-        qs_nos = sorted(q["soru_no"] for q in result.get("sorular", []))
+        qs_nos = sorted(q["soru_no"] for q in pr["sorular"])
         prev = testler[-1] if testler else None
 
         if prev is None:
@@ -166,7 +231,7 @@ def parse_pdf(
                 old = testler[-1].get(k)
                 if old is None or (isinstance(old, str) and old != v and old in v):
                     testler[-1][k] = v
-        testler[-1]["sayfalar"].append(page_data.page_number)
+        testler[-1]["sayfalar"].append(pr["sayfa"])
         if qs_nos:
             testler[-1]["_max_no"] = max(qs_nos[-1],
                                          testler[-1].get("_max_no") or 0)
@@ -178,68 +243,12 @@ def parse_pdf(
         # sonra test bazinda yapilir
         testler[-1]["cevap_anahtari"].update({
             c["soru_no"]: c["cevap"].strip().upper()
-            for c in result.get("cevap_anahtari", [])
+            for c in pr.get("cevap_anahtari", [])
         })
 
-        for p in result.get("paragraflar", []):
-            p["sayfa"] = page_data.page_number
-            all_paragraphs.append(p)
-
-        for q in result.get("sorular", []):
-            prefix = f"s{page_data.page_number:03d}_soru{q['soru_no']}"
-            gorseller = _collect_images(
-                page_data,
-                q.get("gorsel_bolge_indeksleri", []),
-                q.get("ek_gorsel_bbox", []),
-                prefix,
-            )
-
-            secenekler = []
-            for s in q["secenekler"]:
-                secenekler.append({
-                    "harf": s["harf"],
-                    "metin": s["metin"],
-                    "gorseller": _collect_images(
-                        page_data,
-                        s.get("gorsel_bolge_indeksleri", []),
-                        s.get("ek_gorsel_bbox", []),
-                        f"{prefix}_{s['harf']}",
-                    ),
-                })
-
-            blk_boxes = [
-                page_data.blocks[i].bbox
-                for i in q.get("blok_indeksleri", [])
-                if 0 <= i < len(page_data.blocks)
-            ]
-            union = None
-            if blk_boxes:
-                union = [
-                    min(b[0] for b in blk_boxes), min(b[1] for b in blk_boxes),
-                    max(b[2] for b in blk_boxes), max(b[3] for b in blk_boxes),
-                ]
-
-            all_questions.append({
-                "soru_no": q["soru_no"],
-                "test_id": test_id,
-                "metin": q["metin"],
-                "secenekler": secenekler,
-                "gorseller": gorseller,
-                "cevap": None,  # tum sayfalar islendikten sonra test anahtarindan doldurulur
-                "ortak_paragraf_id": q.get("ortak_paragraf_id"),
-                "ders_tahmini": q.get("ders_tahmini"),
-                "kaynak": {
-                    "pdf": pdf_name,
-                    "sayfa": page_data.page_number,
-                    "bbox": union,
-                    "devam_ediyor": q.get("devam_ediyor", False),
-                },
-            })
-
-        if progress:
-            progress(f"sayfa {page_data.page_number}: "
-                     f"{len(result.get('sorular', []))} soru, "
-                     f"{len(result.get('paragraflar', []))} ortak paragraf")
+        all_paragraphs.extend(pr["paragraflar"])
+        for q in pr["sorular"]:
+            all_questions.append({**q, "test_id": test_id})
 
     for t in testler:
         t.pop("_max_no", None)  # ic kullanim, ciktiya girmesin
@@ -264,3 +273,54 @@ def parse_pdf(
         "sorular": all_questions,
         "uyarilar": uyarilar,
     }
+
+
+def parse_pdf(
+    doc: pymupdf.Document,
+    pdf_name: str,
+    pages: Optional[str] = None,
+    backend: str = "openai",
+    model: Optional[str] = None,
+    zoom: float = 2.5,
+    client=None,
+    progress: Optional[Callable[[str], None]] = None,
+    max_workers: int = 5,
+    segment_fn: Optional[Callable] = None,
+) -> dict:
+    """PDF'i isler; sorular, paragraflar ve uyarilar iceren sozluk dondurur.
+
+    Her sorunun "gorseller" alani [{"ad": dosya_adi, "png": bytes}] tasir.
+
+    segment_fn verilirse LLM yerine o cagrilir (testlerde kayitli cevaplari
+    oynatmak icin); bu durumda hic API istemcisi kurulmaz.
+    """
+    default_model = "gpt-5-mini" if backend == "openai" else "claude-opus-4-8"
+    if client is None and segment_fn is None:
+        client, default_model = make_client(backend)
+    model = model or default_model
+    segment = segment_fn or get_segment_fn(backend)
+
+    page_indices = parse_pages_spec(pages, doc.page_count)
+
+    # --- Asama 1a: sayfalari SIRAYLA render et. PyMuPDF thread-guvenli
+    #     degildir; render zaten hizli (~0.1 sn/sayfa), darbogaz degil. ---
+    page_datas = [pdf_loader.analyze_page(doc[pno], zoom=zoom) for pno in page_indices]
+
+    # --- Asama 1b: LLM cagrisi + gorsel kirpma, PARALEL. Yalnizca bellekteki
+    #     byte'lar uzerinde calisir (Document'a dokunulmaz), thread-guvenli. ---
+    def isle(page_data) -> dict:
+        llm_result = segment(client, page_data, model=model)
+        sayfa_sonucu = build_page_result(page_data, llm_result, pdf_name)
+        if progress:
+            progress(f"sayfa {page_data.page_number} islendi: "
+                     f"{len(sayfa_sonucu['sorular'])} soru")
+        return sayfa_sonucu
+
+    if max_workers > 1 and len(page_datas) > 1:
+        with ThreadPoolExecutor(max_workers=max_workers) as ex:
+            page_results = list(ex.map(isle, page_datas))  # ex.map sirayi korur
+    else:
+        page_results = [isle(pd) for pd in page_datas]
+
+    # --- Asama 2: montaj (SIRAYLA — test gruplama sayfa sirasina bagli) ---
+    return assemble(page_results)

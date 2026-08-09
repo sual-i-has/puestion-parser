@@ -13,14 +13,18 @@ from openai import OpenAI
 
 from .segmenter import OUTPUT_SCHEMA, SYSTEM_PROMPT, _blocks_payload
 
-DEFAULT_MODEL = "gpt-5"
+DEFAULT_MODEL = "gpt-5-mini"
+
+# Bu gorev derin muhakemeden cok algi + yapisal cikarim; dusuk muhakeme
+# seviyesi sayfa basi latency'i ciddi dusurur, kaliteyi (test edildi) korur.
+# minimal | low | medium | high
+REASONING_EFFORT = "low"
 
 
 def segment_page_openai(
     client: OpenAI,
     page_data,
     model: str = DEFAULT_MODEL,
-    mathpix_text: str | None = None,
 ) -> dict:
     """Bir sayfayi ayristirir, OUTPUT_SCHEMA'ya uyan dict dondurur."""
     image_b64 = base64.standard_b64encode(page_data.render_png).decode("ascii")
@@ -39,17 +43,10 @@ def segment_page_openai(
             ),
         },
     ]
-    if mathpix_text:
-        user_content.append({
-            "type": "text",
-            "text": (
-                "## Mathpix OCR ciktisi (denklemler icin referans, "
-                "LaTeX yazarken bundan yararlan)\n" + mathpix_text
-            ),
-        })
 
     resp = client.chat.completions.create(
         model=model,
+        reasoning_effort=REASONING_EFFORT,
         max_completion_tokens=32000,
         messages=[
             {"role": "system", "content": SYSTEM_PROMPT},

@@ -1,0 +1,278 @@
+{
+  "paragraflar": [],
+  "sorular": [
+    {
+      "soru_no": 1,
+      "metin": "$P(x+1) = (x^{2} - x - 2) \\cdot Q(x) + x + 1$ eşitliğinde $P(x)$ ve $Q(x)$ iki polinomdur. $Q(x)$ polinomunun katsayılar toplamı $3$'tür. Buna göre, $P(x)$ polinomunun $(x-2)$ ile bölümünden kalan kaçtır?",
+      "secenekler": [
+        {
+          "harf": "A",
+          "metin": "$-6$",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        },
+        {
+          "harf": "B",
+          "metin": "$-5$",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        },
+        {
+          "harf": "C",
+          "metin": "$-4$",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        },
+        {
+          "harf": "D",
+          "metin": "$-2$",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        },
+        {
+          "harf": "E",
+          "metin": "$0$",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        }
+      ],
+      "ortak_paragraf_id": null,
+      "ders_tahmini": "matematik",
+      "blok_indeksleri": [
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "gorsel_bolge_indeksleri": [],
+      "ek_gorsel_bbox": [],
+      "devam_ediyor": false
+    },
+    {
+      "soru_no": 2,
+      "metin": "$P(x)$ bir polinom; $n$, bir doğal sayı ve $a$, bir gerçel sayı olmak üzere, $^{n}P(x)_{a} = (x - a)^{n}$ tanımlaması yapılıyor. Bu tanımlamaya göre,\n\nI. $^{3}P(x)_{1}$ polinomunun katsayılarının toplamı $0$'dır.\n\nII. $^{4}P(x)_{2}$ polinomunun $(x-1)$ ile bölümünden kalan $1$'dir.\n\nIII. $^{1}P(x)_{3}$ polinomunun tek dereceli terimlerinin katsayılarının toplamı $-2$'dir.\n\nifadelerinden hangileri doğrudur?",
+      "secenekler": [
+        {
+          "harf": "A",
+          "metin": "Yalnız I",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        },
+        {
+          "harf": "B",
+          "metin": "Yalnız II",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        },
+        {
+          "harf": "C",
+          "metin": "Yalnız III",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        },
+        {
+          "harf": "D",
+          "metin": "I ve II",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        },
+        {
+          "harf": "E",
+          "metin": "I, II ve III",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        }
+      ],
+      "ortak_paragraf_id": null,
+      "ders_tahmini": "matematik",
+      "blok_indeksleri": [
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20
+      ],
+      "gorsel_bolge_indeksleri": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "ek_gorsel_bbox": [],
+      "devam_ediyor": false
+    },
+    {
+      "soru_no": 3,
+      "metin": "$P(x)$ polinomu için, $P(x-2) + P(x+1) = 6x - 5$ eşitliği sağlanmaktadır. Buna göre, $P(2x+5)$ polinomunun $(x+3)$ ile bölümünden kalan kaçtır?",
+      "secenekler": [
+        {
+          "harf": "A",
+          "metin": "$-11$",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        },
+        {
+          "harf": "B",
+          "metin": "$-4$",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        },
+        {
+          "harf": "C",
+          "metin": "$7$",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        },
+        {
+          "harf": "D",
+          "metin": "$9$",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        },
+        {
+          "harf": "E",
+          "metin": "$13$",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        }
+      ],
+      "ortak_paragraf_id": null,
+      "ders_tahmini": "matematik",
+      "blok_indeksleri": [
+        21,
+        22,
+        23,
+        24,
+        25
+      ],
+      "gorsel_bolge_indeksleri": [],
+      "ek_gorsel_bbox": [],
+      "devam_ediyor": false
+    },
+    {
+      "soru_no": 4,
+      "metin": "Aşağıda bir otomobil ile bir otobüsün uzunlukları verilmiştir: $ (x+2)$ birim ve $(3x+2)$ birim. Dikdörtgen şeklindeki bir otoparkın karşılıklı kenarlarına otomobiller ve otobüsler aşağıdaki gibi dizilmiştir. En arkadaki araçların arkalarında ve en öndeki araçların önlerinde boş yer yoktur. Arka arkaya park eden iki otomobil arası $2$ birim, arka arkaya park eden iki otobüs arası $7.5$ birimdir. Otoparkta $(x+10)$ tane otomobil, $(x+3)$ tane otobüs vardır. Buna göre, bu otoparkta kaç araç vardır?",
+      "secenekler": [
+        {
+          "harf": "A",
+          "metin": "13",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        },
+        {
+          "harf": "B",
+          "metin": "15",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        },
+        {
+          "harf": "C",
+          "metin": "17",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        },
+        {
+          "harf": "D",
+          "metin": "19",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        },
+        {
+          "harf": "E",
+          "metin": "21",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        }
+      ],
+      "ortak_paragraf_id": null,
+      "ders_tahmini": "matematik",
+      "blok_indeksleri": [
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32
+      ],
+      "gorsel_bolge_indeksleri": [
+        6
+      ],
+      "ek_gorsel_bbox": [],
+      "devam_ediyor": false
+    },
+    {
+      "soru_no": 5,
+      "metin": "Üçüncü dereceden bir $P(x)$ polinomunun sıfırları $x_{1} = -2$, $x_{2} = 1$ ve $x_{3} = 5$'tir. Buna göre,\n\nI. $P(x+1)$ polinomunun sıfırlarından biri $-1$'dir.\n\nII. $P(x-2)$ polinomunun sıfırlarından biri $0$'dır.\n\nIII. $P(x-3)$ polinomunun sıfırlarından biri $1$'dir.\n\nifadelerinden hangileri doğrudur?",
+      "secenekler": [
+        {
+          "harf": "A",
+          "metin": "Yalnız II",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        },
+        {
+          "harf": "B",
+          "metin": "Yalnız III",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        },
+        {
+          "harf": "C",
+          "metin": "I ve II",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        },
+        {
+          "harf": "D",
+          "metin": "I ve III",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        },
+        {
+          "harf": "E",
+          "metin": "II ve III",
+          "gorsel_bolge_indeksleri": [],
+          "ek_gorsel_bbox": []
+        }
+      ],
+      "ortak_paragraf_id": null,
+      "ders_tahmini": "matematik",
+      "blok_indeksleri": [
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41
+      ],
+      "gorsel_bolge_indeksleri": [],
+      "ek_gorsel_bbox": [],
+      "devam_ediyor": false
+    }
+  ],
+  "gurultu_blok_indeksleri": [
+    0,
+    1,
+    2
+  ],
+  "cevap_anahtari": [],
+  "test_bilgisi": {
+    "test_no": 2,
+    "test_adi": "Polinomlar - II",
+    "konu": null,
+    "unite": "1. ÜNİTE • Polinomlar"
+  }
+}

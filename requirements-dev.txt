@@ -1,0 +1,5 @@
+# Gelistirme/test bagimliliklari (uretimde gerekmez)
+-r requirements.txt
+
+pytest>=8.0
+grpcio-tools>=1.60   # scripts/proto_uret.py (.proto -> Python)

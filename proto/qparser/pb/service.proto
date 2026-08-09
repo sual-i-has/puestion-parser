@@ -1,0 +1,152 @@
+
+syntax = "proto3";
+
+package qparser.v1;
+
+// qparser is servisi.
+//
+// Uretim akisi: ana servis PDF'i nesne deposuna (R2) yukler ve SubmitJob'a
+// yalnizca anahtari gecer. Dosya gRPC mesajindan GECMEZ — mesaj birkac yuz
+// bayt kalir, boyut siniri/parcalama derdi olmaz.
+//
+// UploadPdf, deposu olmayan istemciler icin kolaylik yoludur (client
+// streaming): once metadata, sonra parcalar.
+
+service QParser {
+  // PDF'i depoya yukler, anahtarini dondurur. Ilk mesaj metadata, sonrakiler
+  // ham bayt parcalari olmalidir.
+  rpc UploadPdf(stream UploadPdfRequest) returns (UploadPdfResponse);
+
+  // Isi kuyruga koyar, hemen doner. PDF burada islenmez.
+  rpc SubmitJob(SubmitJobRequest) returns (JobStatus);
+
+  // Isin durumu ve ilerlemesi.
+  rpc GetStatus(JobRef) returns (JobStatus);
+
+  // Ayristirma sonucu. Is bitmemisse FAILED_PRECONDITION doner.
+  rpc GetResult(JobRef) returns (JobResult);
+
+  // Iptal bayragini basar. Iptal KOOPERATIFTIR: worker sayfa sinirinda
+  // kontrol eder, yani anlik degil (en fazla bir sayfa gecikme).
+  rpc CancelJob(JobRef) returns (JobStatus);
+
+  // Kayitli isler (yenisi once).
+  rpc ListJobs(ListJobsRequest) returns (ListJobsResponse);
+}
+
+// --- yukleme ---------------------------------------------------------------
+
+message UploadPdfRequest {
+  oneof payload {
+    UploadMetadata metadata = 1;  // ilk mesaj
+    bytes chunk = 2;              // sonraki mesajlar
+  }
+}
+
+message UploadMetadata {
+  string dosya_adi = 1;
+}
+
+message UploadPdfResponse {
+  string pdf_key = 1;
+  int64 boyut_bayt = 2;
+}
+
+// --- is gonderme -----------------------------------------------------------
+
+message SubmitJobRequest {
+  string pdf_key = 1;    // depodaki anahtar (UploadPdf ya da ana servis)
+  string dosya_adi = 2;
+  string pages = 3;      // "11-14" veya "1,3,7"; bos = tum sayfalar
+  string backend = 4;    // "openai" (varsayilan) | "claude"
+  string model = 5;      // bos = backend varsayilani
+  double zoom = 6;       // 0 = varsayilan (2.5)
+}
+
+message JobRef {
+  string is_id = 1;
+}
+
+// --- durum -----------------------------------------------------------------
+
+message JobStatus {
+  string is_id = 1;
+  string durum = 2;             // kuyrukta | isleniyor | tamamlandi | hata | iptal
+  string dosya_adi = 3;
+  string pdf_key = 4;
+  int32 sayfa_toplam = 5;       // PDF acilana kadar 0
+  int32 sayfa_islenen = 6;
+  double yuzde = 7;             // sayfa_toplam 0 iken anlamsizdir
+  bool iptal_istendi = 8;
+  string hata = 9;
+  double olusturma = 10;        // unix zaman damgasi
+  double baslama = 11;
+  double bitis = 12;
+}
+
+message ListJobsRequest {
+  int32 limit = 1;              // 0 = varsayilan (20)
+}
+
+message ListJobsResponse {
+  repeated JobStatus isler = 1;
+}
+
+// --- sonuc -----------------------------------------------------------------
+
+message JobResult {
+  string is_id = 1;
+  repeated Test testler = 2;
+  repeated Paragraf paragraflar = 3;
+  repeated Soru sorular = 4;
+  repeated string uyarilar = 5;  // otomatik kontrollerin buldugu supheli durumlar
+}
+
+message Test {
+  string id = 1;
+  int32 test_no = 2;             // yoksa 0
+  string test_adi = 3;
+  string konu = 4;
+  string unite = 5;
+  repeated int32 sayfalar = 6;
+  map<int32, string> cevap_anahtari = 7;   // soru_no -> sik harfi
+}
+
+message Paragraf {
+  string id = 1;
+  string metin = 2;
+  int32 sayfa = 3;
+}
+
+message Soru {
+  int32 soru_no = 1;
+  string test_id = 2;
+  string metin = 3;              // matematik $...$ icinde LaTeX
+  repeated Secenek secenekler = 4;
+  repeated Gorsel gorseller = 5; // soru kokune ait
+  string cevap = 6;              // testin anahtarindan; yoksa bos
+  string ortak_paragraf_id = 7;
+  string ders_tahmini = 8;
+  Kaynak kaynak = 9;
+}
+
+message Secenek {
+  string harf = 1;
+  string metin = 2;              // sik gorselse bos
+  repeated Gorsel gorseller = 3;
+}
+
+// Gorsel baytlari YANITTA TASINMAZ; nesne deposunda durur.
+message Gorsel {
+  string ad = 1;
+  string key = 2;                // depo anahtari
+  string url = 3;                // herkese acik URL (yapilandirildiysa)
+  int64 boyut_bayt = 4;
+}
+
+message Kaynak {
+  string pdf = 1;
+  int32 sayfa = 2;
+  repeated double bbox = 3;      // [x0,y0,x1,y1] PDF punto; yoksa bos
+  bool devam_ediyor = 4;         // sayfa sonunda yarim kalmis soru
+}

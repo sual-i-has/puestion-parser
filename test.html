@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<title>qparser test</title>
+<title>qparser — çıktı inceleme</title>
 <script>
   // MathJax yapilandirmasi script yuklenmeden ONCE tanimlanmali
   window.MathJax = {
@@ -19,24 +19,18 @@
   body { font-family: system-ui, -apple-system, sans-serif; margin: 0;
          background: #f0f2f5; color: #1c1e21; }
   .kap { max-width: 1000px; margin: 0 auto; padding: 20px; }
-  h1 { font-size: 20px; margin: 0 0 14px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .alt { font-size: 13px; color: #555; margin: 0 0 14px; }
 
   fieldset { border: 1px solid #d5d9de; border-radius: 8px; background: #fff;
              margin-bottom: 14px; padding: 12px 14px; }
   legend { font-weight: 600; padding: 0 6px; }
   .form-satir { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
   label { white-space: nowrap; font-size: 14px; }
-  input[type=text] { width: 100px; padding: 4px 6px; border: 1px solid #ccc;
-                     border-radius: 4px; }
-  select { padding: 4px; border: 1px solid #ccc; border-radius: 4px; }
-  button { padding: 7px 22px; cursor: pointer; background: #1877f2; color: #fff;
-           border: 0; border-radius: 6px; font-size: 14px; font-weight: 600; }
-  button:disabled { background: #9bb8e0; cursor: wait; }
+  .ipucu { font-size: 12px; color: #666; margin-top: 8px; line-height: 1.5; }
+  code.k { background: #eef1f4; padding: 1px 6px; border-radius: 4px;
+           font-size: 12px; }
   #durum { font-size: 13px; color: #444; }
-
-  #log { background: #14161a; color: #7ee787; font-family: Consolas, monospace;
-         font-size: 12px; padding: 10px 12px; height: 160px; overflow-y: auto;
-         white-space: pre-wrap; border-radius: 8px; margin-bottom: 14px; }
 
   #ozet { font-size: 14px; color: #555; margin: 10px 2px; }
 
@@ -65,8 +59,8 @@
           border-radius: 4px; background: #fff; }
   img.sg { max-width: 150px; vertical-align: middle; border: 1px solid #ddd;
            border-radius: 4px; margin-left: 6px; background: #fff; }
-  code.gref { font-size: 12px; background: #eef1f4; padding: 1px 6px;
-              border-radius: 4px; }
+  code.gref { font-size: 12px; background: #ffeaea; color: #93312a;
+              padding: 1px 6px; border-radius: 4px; }
 
   .uyari { background: #fdecea; border: 1px solid #f5c6c0; color: #93312a;
            border-radius: 8px; padding: 10px 14px; margin: 10px 0; }
@@ -81,107 +75,110 @@
 </head>
 <body>
 <div class="kap">
-<h1>qparser test sayfası</h1>
+<h1>qparser — çıktı inceleme</h1>
+<p class="alt">LaTeX'i MathJax ile dizgiler, kesilmiş görselleri gösterir.
+   Sunucu gerektirmez — dosyayı doğrudan tarayıcıda aç.</p>
 
 <fieldset>
-  <legend>İş gönder</legend>
+  <legend>Çıktıyı yükle</legend>
   <div class="form-satir">
-    <input type="file" id="pdf" accept="application/pdf">
-    <label>pages: <input type="text" id="pages" placeholder="1-2"></label>
-    <label>backend:
-      <select id="backend"><option>openai</option><option>claude</option></select>
+    <label>Çıktı klasörü:
+      <input type="file" id="klasor" webkitdirectory directory multiple>
     </label>
-    <label>model: <input type="text" id="model" placeholder="(varsayılan)"></label>
-    <label><input type="checkbox" id="use_mathpix"> use_mathpix</label>
-    <label><input type="checkbox" id="gorsel_base64" checked> gorsel_base64</label>
-    <button id="gonder">Gönder</button>
+    <span>ya da</span>
+    <label>tek dosya:
+      <input type="file" id="tekDosya" accept="application/json">
+    </label>
     <span id="durum"></span>
   </div>
+  <p class="ipucu">
+    Önce sonucu diske indir:
+    <code class="k">python -m qparser.kuyruk sonuc &lt;is_id&gt; -o cikti</code><br>
+    Sonra <b>çıktı klasörü</b> olarak <code class="k">cikti</code> klasörünü seç —
+    görsellerin de görünmesi için klasörü seçmen gerekir
+    (tek <code class="k">sorular.json</code> seçersen görseller yerine adları listelenir).
+  </p>
 </fieldset>
 
-<div id="log"></div>
 <div id="ozet"></div>
 <div id="sonuc"></div>
 <details class="ham" id="hamKap" hidden>
-  <summary>Ham JSON yanıtı (base64 içerikler kısaltılmış)</summary>
+  <summary>Ham JSON</summary>
   <pre id="hamJson"></pre>
 </details>
 </div>
 
 <script>
-const API = "http://localhost:8000";
-const log = (m) => {
-  const el = document.getElementById("log");
-  el.textContent += `[${new Date().toLocaleTimeString()}] ${m}\n`;
-  el.scrollTop = el.scrollHeight;
-};
+// Gorsel adi -> tarayici File nesnesi. Klasor secildiginde doldurulur; sayfa
+// file:// uzerinden acildigi icin goreli yollar cozulemez, dosyalari elle
+// eslestiriyoruz.
+const gorselDosyalari = new Map();
+const nesneUrlleri = [];
 
-// Guvenli HTML: once kacir, sonra \n -> <br> (satir atlamalari korunur;
-// white-space: pre-line ile birlikte cift guvence)
+const durumYaz = (m) => { document.getElementById("durum").textContent = m; };
+
+// Guvenli HTML: once kacir (satir atlamalari white-space: pre-line ile korunur)
 const esc = (s) => (s ?? "")
   .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-document.getElementById("gonder").onclick = async () => {
-  const f = document.getElementById("pdf").files[0];
-  if (!f) { alert("PDF seç"); return; }
-  const btn = document.getElementById("gonder");
-
-  const params = new URLSearchParams();
-  const pages = document.getElementById("pages").value.trim();
-  const model = document.getElementById("model").value.trim();
-  if (pages) params.set("pages", pages);
-  if (model) params.set("model", model);
-  params.set("backend", document.getElementById("backend").value);
-  params.set("use_mathpix", document.getElementById("use_mathpix").checked);
-
-  const fd = new FormData();
-  fd.append("file", f);
-
-  const url = `${API}/jobs?${params}`;
-  log(`POST ${url}  (dosya: ${f.name}, ${(f.size / 1024).toFixed(0)} KB)`);
+const temizle = () => {
+  for (const u of nesneUrlleri) URL.revokeObjectURL(u);
+  nesneUrlleri.length = 0;
+  gorselDosyalari.clear();
   document.getElementById("sonuc").innerHTML = "";
   document.getElementById("ozet").textContent = "";
   document.getElementById("hamKap").hidden = true;
-
-  btn.disabled = true;
-  let r;
-  try { r = await fetch(url, { method: "POST", body: fd }); }
-  catch (e) { log(`HATA: ${e} — sunucu çalışıyor mu?`); btn.disabled = false; return; }
-  const j = await r.json();
-  log(`${r.status} ${JSON.stringify(j)}`);
-  if (!r.ok) { btn.disabled = false; return; }
-
-  try { await bekle(j.is_id); } finally { btn.disabled = false; }
 };
 
-async function bekle(isId) {
-  const durumEl = document.getElementById("durum");
-  const baslangic = Date.now();
-  while (true) {
-    await new Promise((res) => setTimeout(res, 3000));
-    const r = await fetch(`${API}/jobs/${isId}`);
-    const j = await r.json();
-    const gecen = ((Date.now() - baslangic) / 1000).toFixed(0);
-    durumEl.textContent =
-      `durum: ${j.durum} — ${j.sayfa_islenen}/${j.sayfa_toplam} sayfa (${gecen} sn)`;
-    log(`GET /jobs/${isId} -> ${j.durum} ${j.sayfa_islenen}/${j.sayfa_toplam}`);
-    if (j.durum === "hata") { log(`İŞ HATASI: ${j.hata}`); return; }
-    if (j.durum === "tamamlandi") { durumEl.textContent += " ✓"; break; }
+document.getElementById("klasor").onchange = async (e) => {
+  temizle();
+  let jsonDosyasi = null;
+  for (const f of e.target.files) {
+    if (f.name.toLowerCase().endsWith(".png")) gorselDosyalari.set(f.name, f);
+    else if (f.name === "sorular.json") jsonDosyasi = f;
   }
-  const b64 = document.getElementById("gorsel_base64").checked;
-  log(`GET /jobs/${isId}/sonuc?gorsel_base64=${b64} çekiliyor...`);
-  const r = await fetch(`${API}/jobs/${isId}/sonuc?gorsel_base64=${b64}`);
-  const j = await r.json();
-  log(`${r.status} — ${j.sorular?.length ?? 0} soru, ` +
-      `${j.paragraflar?.length ?? 0} paragraf, ${j.uyarilar?.length ?? 0} uyarı`);
-  goster(j);
+  if (!jsonDosyasi) {
+    durumYaz("Klasörde sorular.json bulunamadı.");
+    return;
+  }
+  durumYaz(`${gorselDosyalari.size} görsel bulundu`);
+  await yukle(jsonDosyasi);
+};
+
+document.getElementById("tekDosya").onchange = async (e) => {
+  temizle();
+  if (e.target.files[0]) {
+    durumYaz("Tek dosya modu — görseller gösterilemez");
+    await yukle(e.target.files[0]);
+  }
+};
+
+async function yukle(dosya) {
+  let veri;
+  try {
+    veri = JSON.parse(await dosya.text());
+  } catch (err) {
+    durumYaz(`JSON okunamadı: ${err}`);
+    return;
+  }
+  goster(veri);
 }
 
+// Gorsel kaydi uc bicimde gelebilir:
+//   "gorseller/xxx.png"                     CLI ciktisi (diske indirilmis)
+//   {ad, key, url}                          gRPC/kuyruk ciktisi
+//   {ad, boyut_bayt}                        URL yapilandirilmamis
 function resim(g, sinif) {
-  if (g.png_base64)
-    return `<img class="${sinif}" src="data:image/png;base64,${g.png_base64}"
-            title="${esc(g.ad)}" alt="${esc(g.ad)}">`;
-  return ` <code class="gref">${esc(g.ad)} (${g.boyut_bayt} bayt)</code>`;
+  const ad = (typeof g === "string" ? g.split("/").pop() : g.ad) ?? "";
+  const url = typeof g === "string" ? null : g.url;
+
+  if (gorselDosyalari.has(ad)) {
+    const nesneUrl = URL.createObjectURL(gorselDosyalari.get(ad));
+    nesneUrlleri.push(nesneUrl);
+    return `<img class="${sinif}" src="${nesneUrl}" title="${esc(ad)}" alt="${esc(ad)}">`;
+  }
+  if (url) return `<img class="${sinif}" src="${esc(url)}" title="${esc(ad)}" alt="${esc(ad)}">`;
+  return ` <code class="gref">${esc(ad)} (dosya yok)</code>`;
 }
 
 function goster(d) {
@@ -189,8 +186,8 @@ function goster(d) {
   let html = "";
 
   document.getElementById("ozet").textContent =
-    `${d.sorular?.length ?? 0} soru, ${d.paragraflar?.length ?? 0} ortak paragraf, ` +
-    `${d.uyarilar?.length ?? 0} uyarı`;
+    `${d.sorular?.length ?? 0} soru, ${d.testler?.length ?? 0} test, ` +
+    `${d.paragraflar?.length ?? 0} ortak paragraf, ${d.uyarilar?.length ?? 0} uyarı`;
 
   for (const u of d.uyarilar ?? [])
     html += `<div class="uyari">⚠ ${esc(u)}</div>`;
@@ -200,7 +197,7 @@ function goster(d) {
                    t.konu].filter(Boolean).map(esc).join(" — ");
     html += `<div class="testkart"><b>${esc(t.id)}:</b>
              ${parca || "(başlık bilgisi yok)"}
-             <span class="etiket">sayfa ${t.sayfalar.join(", ")}</span></div>`;
+             <span class="etiket">sayfa ${(t.sayfalar ?? []).join(", ")}</span></div>`;
   }
 
   for (const p of d.paragraflar ?? [])
@@ -208,12 +205,13 @@ function goster(d) {
              ${esc(p.id)} — sayfa ${p.sayfa}</div>${esc(p.metin)}</div>`;
 
   for (const q of d.sorular ?? []) {
+    const kaynak = q.kaynak ?? {};
     html += `<div class="soru"><h3>Soru ${q.soru_no}
-             <span class="etiket">sayfa ${q.kaynak.sayfa}</span>
+             <span class="etiket">sayfa ${kaynak.sayfa ?? "?"}</span>
              ${q.test_id ? `<span class="etiket">${esc(q.test_id)}</span>` : ""}
              <span class="etiket">${esc(q.ders_tahmini ?? "?")}</span>
              ${q.cevap ? `<span class="cevap-rozet">cevap: ${esc(q.cevap)}</span>` : ""}
-             ${q.kaynak.devam_ediyor ? `<span class="etiket">⚠ sonraki sayfada devam</span>` : ""}
+             ${kaynak.devam_ediyor ? `<span class="etiket">⚠ sonraki sayfada devam</span>` : ""}
              </h3>`;
     if (q.ortak_paragraf_id)
       html += `<p class="pref">↳ ortak paragraf: ${esc(q.ortak_paragraf_id)}</p>`;
@@ -231,18 +229,14 @@ function goster(d) {
   }
   kok.innerHTML = html || "<p>Sonuç boş.</p>";
 
-  // ham JSON panelini doldur (base64'leri kisaltarak)
-  const kisalt = JSON.parse(JSON.stringify(d, (k, v) =>
-    k === "png_base64" ? v.slice(0, 40) + `... (${v.length} karakter)` : v));
-  document.getElementById("hamJson").textContent =
-    JSON.stringify(kisalt, null, 2);
+  document.getElementById("hamJson").textContent = JSON.stringify(d, null, 2);
   document.getElementById("hamKap").hidden = false;
 
   // LaTeX ($...$) ifadelerini MathJax ile dizgile
   if (window.MathJax?.typesetPromise) {
-    MathJax.typesetPromise([kok]).catch((e) => log(`MathJax hatası: ${e}`));
+    MathJax.typesetPromise([kok]).catch((e) => durumYaz(`MathJax hatası: ${e}`));
   } else {
-    log("MathJax henüz yüklenmedi (internet gerekli) — LaTeX ham gösteriliyor.");
+    durumYaz("MathJax yüklenmedi (internet gerekli) — LaTeX ham gösteriliyor.");
   }
 }
 </script>

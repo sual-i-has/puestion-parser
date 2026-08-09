@@ -4,7 +4,6 @@ Kullanim:
     python -m qparser girdi.pdf -o cikti/                # tam pipeline
     python -m qparser girdi.pdf -o cikti/ --dry-run      # sadece PDF analizi (LLM yok)
     python -m qparser girdi.pdf -o cikti/ --pages 1-3    # sayfa araligi
-    python -m qparser girdi.pdf -o cikti/ --use-mathpix  # Mathpix OCR destegi
 """
 
 from __future__ import annotations
@@ -60,13 +59,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--backend", choices=["openai", "claude"], default="openai",
                         help="LLM saglayicisi (varsayilan: openai)")
     parser.add_argument("--model", default=None,
-                        help="Model ID (varsayilan: backend'e gore gpt-5 / claude-opus-4-8)")
+                        help="Model ID (varsayilan: backend'e gore gpt-5-mini / claude-opus-4-8)")
     parser.add_argument("--zoom", type=float, default=2.5,
                         help="Render zoom (2.5 ≈ 180 DPI)")
     parser.add_argument("--dry-run", action="store_true",
                         help="LLM cagrisi yapmadan sadece PDF analizini yaz")
-    parser.add_argument("--use-mathpix", action="store_true",
-                        help="Sayfa OCR'i icin Mathpix kullan (env: MATHPIX_APP_ID/KEY)")
     args = parser.parse_args(argv)
 
     pdf_path = Path(args.pdf)
@@ -92,7 +89,6 @@ def main(argv: list[str] | None = None) -> int:
         pages=args.pages,
         backend=args.backend,
         model=args.model,
-        use_mathpix=args.use_mathpix,
         zoom=args.zoom,
         progress=lambda msg: print(f"  {msg}"),
     )
